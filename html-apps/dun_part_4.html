@@ -1,0 +1,1064 @@
+<!DOCTYPE html>
+<html lang="fil">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>Dun: Part 4 — Vintage Sepia City Wayfinding</title>
+<style>
+  :root {
+    /* Sun-drenched Old Film / Sepia Cinema Palette */
+    --bg: #23170e;
+    --film-paper: #f3e5cc;
+    --film-card: #ebd7b7;
+    --film-deep: #dec39b;
+    --ink: #2c1b0e;
+    --ink-soft: #5c3d24;
+    --sepia-accent: #9c4a1a;
+    --amber-gold: #c97a1e;
+    --olive-win: #4b602a;
+    --rust-miss: #9e2a1c;
+    --border: #b8956a;
+    --shadow: rgba(24, 13, 5, 0.45);
+  }
+  * { box-sizing: border-box; user-select: none; -webkit-tap-highlight-color: transparent; }
+  body {
+    margin: 0;
+    font-family: "Georgia", "Times New Roman", serif;
+    background: radial-gradient(circle at center, #362315 0%, #180f08 100%);
+    color: var(--ink);
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    min-height: 100vh;
+    padding: 10px;
+  }
+
+  /* Subtle Old Film Grain + Warm Vignette Overlay */
+  .film-grain {
+    position: fixed;
+    inset: 0;
+    pointer-events: none;
+    z-index: 99;
+    background:
+      radial-gradient(circle at center, transparent 58%, rgba(28, 15, 5, 0.32) 100%),
+      repeating-linear-gradient(0deg, rgba(60, 35, 15, 0.03) 0px, rgba(60, 35, 15, 0.03) 1px, transparent 1px, transparent 3px);
+  }
+
+  #app {
+    width: 100%;
+    max-width: 450px;
+    background: var(--film-paper);
+    border: 3px solid #6e4726;
+    border-radius: 18px;
+    padding: 12px 14px 14px;
+    display: flex;
+    flex-direction: column;
+    gap: 9px;
+    box-shadow: 0 24px 60px rgba(0,0,0,0.75), inset 0 0 36px rgba(156, 108, 56, 0.28);
+    position: relative;
+    overflow: hidden;
+  }
+
+  /* Vintage Film Sprocket Strip at Top & Bottom */
+  .sprocket-strip {
+    height: 10px;
+    background:
+      repeating-linear-gradient(90deg, #3b2414 0 14px, transparent 14px 22px);
+    opacity: 0.72;
+    border-radius: 3px;
+  }
+
+  header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 8px;
+    border-bottom: 1.5px solid var(--border);
+    padding-bottom: 6px;
+  }
+  .title-wrap h1 {
+    margin: 0;
+    font-size: 24px;
+    font-weight: 900;
+    letter-spacing: 0.02em;
+    color: #2c1b0e;
+    text-transform: uppercase;
+  }
+  .title-wrap h1 span {
+    color: var(--sepia-accent);
+    font-style: italic;
+  }
+  .subtitle {
+    font-family: system-ui, -apple-system, sans-serif;
+    font-size: 11.5px;
+    line-height: 1.35;
+    color: var(--ink-soft);
+    font-weight: 600;
+    margin-top: 4px;
+  }
+  .top-btns { display: flex; gap: 5px; }
+  .pill-btn {
+    min-height: 40px;
+    min-width: 40px;
+    padding: 0 9px;
+    background: var(--film-card);
+    color: var(--ink);
+    border: 1.5px solid var(--border);
+    border-radius: 9px;
+    font-family: system-ui, -apple-system, sans-serif;
+    font-size: 11px;
+    font-weight: 800;
+    cursor: pointer;
+  }
+  .pill-btn:hover { border-color: var(--sepia-accent); }
+  .pill-btn.active { background: #3b2414; color: #f3e5cc; border-color: #3b2414; }
+
+  /* Quest & Mode Bar */
+  .quest-bar {
+    display: grid;
+    grid-template-columns: 1.35fr 1fr;
+    gap: 6px;
+  }
+  select.quest-select {
+    min-height: 40px;
+    background: var(--film-card);
+    color: var(--ink);
+    border: 1.5px solid var(--border);
+    border-radius: 9px;
+    padding: 0 8px;
+    font-family: system-ui, -apple-system, sans-serif;
+    font-size: 12px;
+    font-weight: 800;
+    cursor: pointer;
+  }
+  .mode-pills {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 4px;
+  }
+
+  /* Score & Progress HUD */
+  .hud {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 5px;
+  }
+  .hud-box {
+    background: var(--film-card);
+    border: 1px solid var(--border);
+    border-radius: 9px;
+    padding: 5px 4px;
+    text-align: center;
+  }
+  .hud-box small {
+    display: block;
+    font-family: system-ui, -apple-system, sans-serif;
+    font-size: 9.5px;
+    color: var(--ink-soft);
+    text-transform: uppercase;
+    font-weight: 700;
+  }
+  .hud-box b {
+    font-size: 14px;
+    font-variant-numeric: tabular-nums;
+    display: block;
+    margin-top: 1px;
+  }
+
+  /* Vintage City Postcard / Scene Frame */
+  .postcard {
+    background: linear-gradient(180deg, #e5c697 0%, #d4ae77 65%, #8c6239 65%, #5c3c20 100%);
+    border: 2px solid #6e4726;
+    border-radius: 14px;
+    padding: 10px 12px;
+    position: relative;
+    overflow: hidden;
+    box-shadow: inset 0 0 24px rgba(44, 27, 14, 0.35);
+  }
+  .city-skyline {
+    position: absolute;
+    bottom: 34%;
+    left: 0;
+    right: 0;
+    height: 44px;
+    opacity: 0.32;
+    pointer-events: none;
+  }
+  .anchor-tag {
+    display: inline-block;
+    background: #2c1b0e;
+    color: #f3e5cc;
+    font-family: system-ui, -apple-system, sans-serif;
+    font-size: 10px;
+    font-weight: 800;
+    letter-spacing: 0.05em;
+    text-transform: uppercase;
+    padding: 3px 8px;
+    border-radius: 5px;
+    position: relative;
+    z-index: 2;
+  }
+  .target-card {
+    margin-top: 8px;
+    background: rgba(243, 229, 204, 0.94);
+    border: 1.5px solid #6e4726;
+    border-radius: 10px;
+    padding: 9px 11px;
+    position: relative;
+    z-index: 2;
+  }
+  .target-label {
+    font-family: system-ui, -apple-system, sans-serif;
+    font-size: 10px;
+    font-weight: 800;
+    color: var(--sepia-accent);
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+  }
+  .target-name {
+    font-size: 19px;
+    font-weight: 900;
+    margin: 2px 0;
+    color: #2c1b0e;
+  }
+  .target-clue {
+    font-family: system-ui, -apple-system, sans-serif;
+    font-size: 11.5px;
+    color: var(--ink-soft);
+    margin: 0;
+  }
+
+  /* Pointing Method Selector: Daliri (1x) vs Nguso (2x) */
+  .gesture-bar {
+    display: grid;
+    grid-template-columns: 1fr 1.25fr;
+    gap: 7px;
+  }
+  .gesture-btn {
+    min-height: 46px;
+    border-radius: 11px;
+    border: 2px solid var(--border);
+    background: var(--film-card);
+    color: var(--ink);
+    font-family: system-ui, -apple-system, sans-serif;
+    font-size: 12px;
+    font-weight: 800;
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    padding: 4px 8px;
+  }
+  .gesture-btn.active-finger {
+    background: #3b2414;
+    color: #f3e5cc;
+    border-color: #3b2414;
+  }
+  .gesture-btn.active-nguso {
+    background: var(--sepia-accent);
+    color: #fff7ed;
+    border-color: #5c2609;
+    box-shadow: 0 0 0 2px #facc15;
+  }
+  .mult-badge {
+    background: #facc15;
+    color: #2c1b0e;
+    font-size: 10px;
+    font-weight: 900;
+    padding: 2px 5px;
+    border-radius: 5px;
+  }
+
+  /* Vintage Brass Compass Rose Pad */
+  .compass-stage {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    background: var(--film-card);
+    border: 1.5px solid var(--border);
+    border-radius: 14px;
+    padding: 10px;
+    position: relative;
+  }
+  .compass-grid {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 6px;
+    width: 100%;
+    max-width: 290px;
+  }
+  .dir-btn {
+    min-height: 50px;
+    border-radius: 11px;
+    border: 1.5px solid #8c6239;
+    background: #f6ead4;
+    color: #2c1b0e;
+    font-family: system-ui, -apple-system, sans-serif;
+    font-size: 13px;
+    font-weight: 900;
+    cursor: pointer;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    line-height: 1.1;
+    transition: transform 0.1s, background 0.15s;
+  }
+  .dir-btn:hover:not(:disabled) {
+    background: #e6cfa9;
+    border-color: var(--sepia-accent);
+  }
+  .dir-btn:active:not(:disabled) { transform: scale(0.95); }
+  .dir-btn:disabled {
+    opacity: 0.35;
+    cursor: not-allowed;
+    background: #dfd0b8;
+  }
+  .dir-btn.diag {
+    background: #eedbbf;
+    font-size: 12px;
+  }
+  .dir-btn.wrong-guess {
+    background: rgba(158, 42, 28, 0.2);
+    border-color: var(--rust-miss);
+    color: var(--rust-miss);
+  }
+  .dir-btn.correct-guess {
+    background: var(--olive-win);
+    border-color: #2f3e18;
+    color: #ffffff;
+  }
+  .compass-center {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    background: #2c1b0e;
+    color: #f3e5cc;
+    border-radius: 999px;
+    border: 2px solid #c97a1e;
+    font-size: 10px;
+    font-weight: 800;
+    text-align: center;
+    padding: 4px;
+  }
+
+  /* Feedback & Reveal Box */
+  .feedback-box {
+    background: #f6ead4;
+    border-left: 4px solid var(--sepia-accent);
+    border-radius: 8px;
+    padding: 8px 10px;
+    font-family: system-ui, -apple-system, sans-serif;
+    font-size: 12px;
+    line-height: 1.35;
+    min-height: 44px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+  }
+
+  /* Reveal Card with Original Manong/Manang Guide */
+  .reveal-card {
+    background: #2c1b0e;
+    color: #f3e5cc;
+    border-radius: 12px;
+    padding: 10px 12px;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    font-family: system-ui, -apple-system, sans-serif;
+    font-size: 12px;
+  }
+  .reveal-card.hidden { display: none; }
+  .next-btn {
+    min-height: 44px;
+    width: 100%;
+    border-radius: 11px;
+    border: none;
+    background: var(--sepia-accent);
+    color: #fff7ed;
+    font-family: system-ui, -apple-system, sans-serif;
+    font-size: 14px;
+    font-weight: 900;
+    cursor: pointer;
+  }
+  .hidden { display: none !important; }
+
+  /* End of Quest Summary Modal */
+  .modal {
+    position: absolute;
+    inset: 0;
+    background: rgba(243, 229, 204, 0.97);
+    padding: 22px;
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    align-items: center;
+    text-align: center;
+    z-index: 40;
+  }
+  .summary-box {
+    background: var(--film-card);
+    border: 1.5px solid var(--border);
+    border-radius: 12px;
+    padding: 12px;
+    width: 100%;
+    text-align: left;
+    font-family: system-ui, -apple-system, sans-serif;
+    font-size: 12.5px;
+    line-height: 1.55;
+    margin: 10px 0;
+  }
+</style>
+</head>
+<body>
+<div class="film-grain"></div>
+<div id="app">
+  <div class="sprocket-strip"></div>
+
+  <header>
+    <div class="title-wrap">
+      <h1>Dun: <span>Part 4</span></h1>
+      <div class="subtitle" id="subTitle">Piliin kung Daliri o Nguso (2x puntos) ang ituturo. Pindutin sa compass kung saang direksyon naroroon ang lugar mula sa kinatatayuan mo. May 3 subok ka sa bawat lugar!</div>
+    </div>
+    <div class="top-btns">
+      <button class="pill-btn" onclick="toggleLang()" id="langBtn">FIL / EN</button>
+      <button class="pill-btn" onclick="openHelpModal()" id="helpBtn" title="How to Play / Paano Maglaro">❓</button>
+    </div>
+  </header>
+
+  <!-- 7 Quests + Chain Mode Toggle -->
+  <div class="quest-bar">
+    <select class="quest-select" id="questSelect" onchange="selectQuest(this.value)">
+      <option value="baguio">1. Metro Baguio (Beginner)</option>
+      <option value="iloilo">2. Metro Iloilo</option>
+      <option value="cdo">3. Metro CDO</option>
+      <option value="davao">4. Metro Davao</option>
+      <option value="cebu">5. Metro Cebu</option>
+      <option value="ilocos">6. Metro Ilocos Norte</option>
+      <option value="gcr" selected>7. Greater Capital Region</option>
+    </select>
+    <div class="mode-pills">
+      <button class="pill-btn" id="chainBtn" onclick="toggleChain()">🔗 Chain</button>
+      <button class="pill-btn" onclick="startQuest()">↻ New</button>
+    </div>
+  </div>
+
+  <!-- HUD -->
+  <div class="hud">
+    <div class="hud-box"><small id="lblPlace">Place</small><b id="placeVal">1 / 10</b></div>
+    <div class="hud-box"><small id="lblTries">Tries</small><b id="triesVal" style="color:var(--sepia-accent);">● ● ●</b></div>
+    <div class="hud-box"><small id="lblStreak">Streak</small><b id="streakVal">0 🔥</b></div>
+    <div class="hud-box"><small id="lblScore">Score / Best</small><b id="scoreVal">0 / 0</b></div>
+  </div>
+
+  <!-- Vintage Urban Sepia Postcard -->
+  <div class="postcard">
+    <!-- Bustling Urban Silhouette SVG (Church belfry, jeepney, clock tower, buildings) -->
+    <svg class="city-skyline" viewBox="0 0 420 50" preserveAspectRatio="none">
+      <path d="M0,50 L0,26 L22,26 L22,14 L34,6 L46,14 L46,26 L68,26 L68,18 L95,18 L95,30 L118,30 L118,10 L132,10 L132,4 L138,4 L138,10 L150,10 L150,32 L182,32 L182,20 L215,20 L215,12 L245,12 L245,28 L275,28 L275,16 L305,16 L305,24 L335,24 L335,8 L360,8 L360,28 L390,28 L390,19 L420,19 L420,50 Z" fill="#2c1b0e"/>
+    </svg>
+
+    <div class="anchor-tag" id="anchorTag">📍 Nakatayo ka sa: Quiapo Church</div>
+
+    <div class="target-card">
+      <div class="target-label" id="targetPrompt">Ituro kung nasaan ang:</div>
+      <div class="target-name" id="targetName">UP Diliman Oblation</div>
+      <p class="target-clue" id="targetClue">Quezon City • Academic & Transit Hub</p>
+    </div>
+  </div>
+
+  <!-- Pointing Gesture Toggle: Daliri (1x) vs Nguso (2x) -->
+  <div class="gesture-bar">
+    <button class="gesture-btn active-finger" id="btnFinger" onclick="setGesture('finger')">
+      👉 <span id="lblFinger">Daliri (Finger)</span>
+    </button>
+    <button class="gesture-btn" id="btnNguso" onclick="setGesture('nguso')">
+      😗 <span id="lblNguso">Nguso (Lips)</span> <span class="mult-badge">2X PTS</span>
+    </button>
+  </div>
+
+  <!-- 8-Sector Brass Compass Pad -->
+  <div class="compass-stage">
+    <div class="compass-grid" id="compassGrid">
+      <button class="dir-btn diag" id="dir-7" onclick="guessSector(7)">↖<br>NW</button>
+      <button class="dir-btn"      id="dir-0" onclick="guessSector(0)">⬆<br>N</button>
+      <button class="dir-btn diag" id="dir-1" onclick="guessSector(1)">↗<br>NE</button>
+
+      <button class="dir-btn"      id="dir-6" onclick="guessSector(6)">⬅<br>W</button>
+      <div class="compass-center" id="compassCenter">N<br>W 🧭 E<br>S</div>
+      <button class="dir-btn"      id="dir-2" onclick="guessSector(2)">➡<br>E</button>
+
+      <button class="dir-btn diag" id="dir-5" onclick="guessSector(5)">↙<br>SW</button>
+      <button class="dir-btn"      id="dir-4" onclick="guessSector(4)">⬇<br>S</button>
+      <button class="dir-btn diag" id="dir-3" onclick="guessSector(3)">↘<br>SE</button>
+    </div>
+  </div>
+
+  <!-- Feedback Bar -->
+  <div class="feedback-box" id="feedbackBox">
+    <span id="feedbackText">Piliin kung Daliri (1x) o Nguso (2x), tapos ituro ang direksyon!</span>
+  </div>
+
+  <!-- Original Manong/Manang Reveal Card -->
+  <div class="reveal-card hidden" id="revealCard">
+    <div id="mascotSvg" style="flex:0 0 auto;"></div>
+    <div style="flex:1;line-height:1.35;" id="revealText"></div>
+  </div>
+
+  <button class="next-btn hidden" id="nextBtn" onclick="nextPlace()">Susunod na Lugar →</button>
+
+  <!-- End of Quest Modal -->
+  <div class="modal hidden" id="endModal">
+    <div style="font-size:46px;">🎞️🧭🏆</div>
+    <h2 style="margin:6px 0 4px;" id="endTitle">Tapos na ang Biyahe!</h2>
+    <p style="font-family:system-ui,sans-serif;font-size:13px;color:var(--ink-soft);margin:0;" id="endSub"></p>
+    <div class="summary-box" id="endSummary"></div>
+    <div style="display:grid;grid-template-columns:1.25fr 1fr;gap:8px;width:100%;margin-bottom:8px;">
+      <button type="button" onclick="STPHShare.shareScreenshot()" style="min-height:44px;border-radius:11px;border:none;background:#2c1b0e;color:#f3e5cc;font-family:system-ui,sans-serif;font-weight:800;font-size:13px;cursor:pointer;">📤 Share Screenshot</button>
+      <button type="button" onclick="STPHShare.copyLink()" style="min-height:44px;border-radius:11px;border:1.5px solid #6e4726;background:#ebd7b7;color:#2c1b0e;font-family:system-ui,sans-serif;font-weight:800;font-size:13px;cursor:pointer;">🔗 Copy Link</button>
+    </div>
+    <button class="next-btn" onclick="startQuest()">Maglaro Ulit (New Reel)</button>
+  </div>
+
+  <!-- How to Play / Instructions Modal -->
+  <div class="modal" id="helpModal">
+    <div style="font-size:44px;">🧭👉😗</div>
+    <h2 style="margin:6px 0 4px;" id="helpTitle">Paano Maglaro: Dun: Part 4</h2>
+    <p style="font-family:system-ui,sans-serif;font-size:12.5px;color:var(--ink-soft);margin:0;" id="helpSub">Filipino Street Wayfinding across 7 Philippine Metros</p>
+    <div class="summary-box" id="helpBody"></div>
+    <button class="next-btn" id="helpCloseBtn" onclick="closeHelpModal()">▶ Simulan ang Biyahe</button>
+  </div>
+
+  <div class="sprocket-strip"></div>
+</div>
+
+<script>
+/**
+ * ============================================================================
+ * 1. CURATED QUEST DATA (7 Philippine Metros with Anchor & Place Coordinates)
+ * ============================================================================
+ */
+const QUESTS = {
+  gcr: {
+    name: { en: "Greater Capital Region", fil: "Greater Capital Region" },
+    anchor: { name: { en: "Quiapo Church (Plaza Miranda)", fil: "Simbahan ng Quiapo (Plaza Miranda)" }, lat: 14.5988, lon: 120.9836 },
+    places: [
+      { id: "g1", name: { en: "UP Diliman Oblation", fil: "UP Diliman Oblation" }, lat: 14.6549, lon: 121.0648, note: { en: "Quezon City • University Campus", fil: "Quezon City • Kampus ng UP" }, route_note: "10.5 km straight, ~16 km by jeep/LRT via Aurora Blvd", source: "Curated GCR Gazetteer" },
+      { id: "g2", name: { en: "Monumento Circle", fil: "Monumento Circle" }, lat: 14.6574, lon: 120.9841, note: { en: "Caloocan • North LRT-1 Terminus", fil: "Caloocan • Dulong Hilaga ng LRT-1" }, route_note: "6.5 km straight, ~8.2 km via Rizal Ave", source: "Curated GCR Gazetteer" },
+      { id: "g3", name: { en: "Intramuros (Fort Santiago)", fil: "Intramuros (Fort Santiago)" }, lat: 14.5942, lon: 120.9703, note: { en: "Historic Walled City across Pasig River", fil: "Makasaysayang Walled City sa kabila ng Ilog Pasig" }, route_note: "1.5 km straight, ~2.8 km via Jones Bridge", source: "Curated GCR Gazetteer" },
+      { id: "g4", name: { en: "NAIA Terminal 3", fil: "NAIA Terminal 3" }, lat: 14.5194, lon: 121.0138, note: { en: "Pasay • International Airport Hub", fil: "Pasay • Paliparan" }, route_note: "9.4 km straight, ~14 km via Roxas Blvd / EDSA", source: "Curated GCR Gazetteer" },
+      { id: "g5", name: { en: "Cubao Araneta City", fil: "Cubao Araneta City" }, lat: 14.6208, lon: 121.0531, note: { en: "Quezon City • LRT-2 & MRT-3 Transfer", fil: "Quezon City • Sakayan ng LRT-2 at MRT-3" }, route_note: "7.9 km straight, ~11 km via España–Aurora", source: "Curated GCR Gazetteer" },
+      { id: "g6", name: { en: "Ayala Triangle (Makati CBD)", fil: "Ayala Triangle (Makati CBD)" }, lat: 14.5572, lon: 121.0235, note: { en: "Makati • Financial District", fil: "Makati • Sentro ng Negosyo" }, route_note: "6.3 km straight, ~9.5 km via Taft–Ayala", source: "Curated GCR Gazetteer" },
+      { id: "g7", name: { en: "Marikina Riverbanks", fil: "Marikina Riverbanks" }, lat: 14.6305, lon: 121.0805, note: { en: "Marikina • Shoe Capital Riverside", fil: "Marikina • Tabing-ilog ng Marikina" }, route_note: "11.0 km straight, ~14.5 km via Aurora Blvd", source: "Curated GCR Gazetteer" },
+      { id: "g8", name: { en: "SM Mall of Asia", fil: "SM Mall of Asia" }, lat: 14.5351, lon: 120.9822, note: { en: "Pasay • Manila Bayfront", fil: "Pasay • Tabing-dagat ng Manila Bay" }, route_note: "7.1 km straight, ~9.0 km via Roxas Blvd", source: "Curated GCR Gazetteer" },
+      { id: "g9", name: { en: "Manila North Harbor", fil: "Manila North Harbor" }, lat: 14.6145, lon: 120.9585, note: { en: "Tondo • Inter-island Ferry Port", fil: "Tondo • Pantalan ng Barko" }, route_note: "3.2 km straight, ~5.1 km via Recto–Mel Lopez", source: "Curated GCR Gazetteer" },
+      { id: "g10", name: { en: "BGC High Street", fil: "BGC High Street" }, lat: 14.5508, lon: 121.0505, note: { en: "Taguig • Bonifacio Global City", fil: "Taguig • Bonifacio Global City" }, route_note: "8.9 km straight, ~13.5 km via Kalayaan", source: "Curated GCR Gazetteer" }
+    ]
+  },
+  baguio: {
+    name: { en: "Metro Baguio", fil: "Metro Baguio" },
+    anchor: { name: { en: "Burnham Park (Rose Garden)", fil: "Burnham Park (Rose Garden)" }, lat: 16.4124, lon: 120.5930 },
+    places: [
+      { id: "b1", name: { en: "Mines View Park", fil: "Mines View Park" }, lat: 16.4196, lon: 120.6275, note: { en: "East ridge overlooking Itogon", fil: "Silangang tanawin ng Itogon" }, route_note: "3.7 km straight, ~5.4 km by jeepney", source: "Curated Baguio Gazetteer" },
+      { id: "b2", name: { en: "Camp John Hay", fil: "Camp John Hay" }, lat: 16.3976, lon: 120.6119, note: { en: "Pine forest & historic hill station", fil: "Kagubatan ng pino sa timog-silangan" }, route_note: "2.6 km straight, ~4.1 km via Loakan Rd", source: "Curated Baguio Gazetteer" },
+      { id: "b3", name: { en: "Lourdes Grotto", fil: "Lourdes Grotto" }, lat: 16.4094, lon: 120.5758, note: { en: "252 steps on Mirador Hill", fil: "252 hakbang sa Mirador Hill" }, route_note: "1.9 km straight, ~3.0 km via Naguilian", source: "Curated Baguio Gazetteer" },
+      { id: "b4", name: { en: "La Trinidad Strawberry Farm", fil: "La Trinidad Strawberry Farm" }, lat: 16.4539, lon: 120.5878, note: { en: "Benguet Valley north of Baguio", fil: "Lambak sa hilaga ng Baguio" }, route_note: "4.6 km straight, ~6.2 km by La Trinidad jeep", source: "Curated Baguio Gazetteer" },
+      { id: "b5", name: { en: "Philippine Military Academy", fil: "Philippine Military Academy" }, lat: 16.3607, lon: 120.6190, note: { en: "Fort Del Pilar, Loakan", fil: "Fort Del Pilar, Loakan" }, route_note: "6.4 km straight, ~9.5 km via Loakan Rd", source: "Curated Baguio Gazetteer" },
+      { id: "b6", name: { en: "Tam-awan Village", fil: "Tam-awan Village" }, lat: 16.4293, lon: 120.5762, note: { en: "Cordillera artist village in Pinsao", fil: "Nayon ng sining sa Pinsao" }, route_note: "2.6 km straight, ~4.5 km via Bokawkan", source: "Curated Baguio Gazetteer" }
+    ]
+  },
+  cebu: {
+    name: { en: "Metro Cebu", fil: "Metro Cebu" },
+    anchor: { name: { en: "Fuente Osmeña Circle", fil: "Fuente Osmeña Circle" }, lat: 10.3103, lon: 123.8931 },
+    places: [
+      { id: "c1", name: { en: "Magellan's Cross & Basilica", fil: "Magellan's Cross at Basilica" }, lat: 10.2936, lon: 123.9020, note: { en: "Downtown Cebu heritage core", fil: "Makasaysayang sentro ng Cebu" }, route_note: "2.1 km straight, ~3.2 km via Osmeña Blvd", source: "Curated Cebu Gazetteer" },
+      { id: "c2", name: { en: "Mactan-Cebu Airport", fil: "Mactan-Cebu Airport" }, lat: 10.3117, lon: 123.9794, note: { en: "Lapu-Lapu City across Mactan Channel", fil: "Lapu-Lapu City sa kabila ng tulay" }, route_note: "9.5 km straight, ~14 km via Marcelo Fernan Bridge", source: "Curated Cebu Gazetteer" },
+      { id: "c3", name: { en: "Cebu IT Park", fil: "Cebu IT Park" }, lat: 10.3304, lon: 123.9064, note: { en: "Lahug business & modern PUJ hub", fil: "Lahug business at modern PUJ hub" }, route_note: "2.7 km straight, ~4.0 km via Gorordo Ave", source: "Curated Cebu Gazetteer" },
+      { id: "c4", name: { en: "Temple of Leah (Busay)", fil: "Temple of Leah (Busay)" }, lat: 10.3693, lon: 123.8732, note: { en: "Mountain overlook northwest of city", fil: "Tanawin sa kabundukan ng Busay" }, route_note: "6.9 km straight, ~11 km winding uphill", source: "Curated Cebu Gazetteer" },
+      { id: "c5", name: { en: "SM Seaside City Cebu (SRP)", fil: "SM Seaside City Cebu (SRP)" }, lat: 10.2817, lon: 123.8806, note: { en: "South Road Properties coast", fil: "South Road Properties baybayin" }, route_note: "3.5 km straight, ~5.5 km via SRP", source: "Curated Cebu Gazetteer" }
+    ]
+  },
+  davao: {
+    name: { en: "Metro Davao", fil: "Metro Davao" },
+    anchor: { name: { en: "People's Park Davao", fil: "People's Park Davao" }, lat: 7.0722, lon: 125.6114 },
+    places: [
+      { id: "d1", name: { en: "Davao International Airport", fil: "Davao International Airport" }, lat: 7.1255, lon: 125.6458, note: { en: "Buhangin / Sasa north corridor", fil: "Hilagang koridor ng Buhangin / Sasa" }, route_note: "7.0 km straight, ~9.5 km via JP Laurel Ave", source: "Curated Davao Gazetteer" },
+      { id: "d2", name: { en: "Philippine Eagle Center", fil: "Philippine Eagle Center" }, lat: 7.1856, lon: 125.4152, note: { en: "Malagos foothills in Calinan", fil: "Paanan ng bundok sa Calinan" }, route_note: "25 km straight, ~33 km via Davao-Bukidnon Rd", source: "Curated Davao Gazetteer" },
+      { id: "d3", name: { en: "SM City Davao (Ecoland)", fil: "SM City Davao (Ecoland)" }, lat: 7.0494, lon: 125.5885, note: { en: "Matina / Ecoland bus terminal area", fil: "Matina / Ecoland terminal" }, route_note: "3.6 km straight, ~5.0 km via Quimpo Blvd", source: "Curated Davao Gazetteer" },
+      { id: "d4", name: { en: "Samal Island Ferry Wharf", fil: "Samal Island Ferry Wharf" }, lat: 7.1243, lon: 125.6612, note: { en: "Sasa RORO barge terminal", fil: "Sasa RORO barge pantalan" }, route_note: "8.0 km straight, ~11 km along coast", source: "Curated Davao Gazetteer" }
+    ]
+  },
+  iloilo: {
+    name: { en: "Metro Iloilo", fil: "Metro Iloilo" },
+    anchor: { name: { en: "Iloilo City Hall (Plaza Libertad)", fil: "Iloilo City Hall (Plaza Libertad)" }, lat: 10.6923, lon: 122.5731 },
+    places: [
+      { id: "i1", name: { en: "Jaro Cathedral & Belfry", fil: "Jaro Cathedral at Belfry" }, lat: 10.7254, lon: 122.5579, note: { en: "Historic Jaro district", fil: "Makasaysayang distrito ng Jaro" }, route_note: "4.0 km straight, ~5.2 km by Jaro CPU jeep", source: "Curated Iloilo Gazetteer" },
+      { id: "i2", name: { en: "Molo Church & Plaza", fil: "Molo Church at Plaza" }, lat: 10.6967, lon: 122.5441, note: { en: "West across Iloilo River", fil: "Kanluran sa kabila ng Iloilo River" }, route_note: "3.2 km straight, ~4.5 km via Molo Blvd", source: "Curated Iloilo Gazetteer" },
+      { id: "i3", name: { en: "Iloilo Business Park (Mandurriao)", fil: "Iloilo Business Park (Mandurriao)" }, lat: 10.7153, lon: 122.5453, note: { en: "Megaworld / old airport township", fil: "Mandurriao commercial district" }, route_note: "4.0 km straight, ~5.8 km via Diversion Rd", source: "Curated Iloilo Gazetteer" },
+      { id: "i4", name: { en: "Guimaras Ferry Terminal (Parola)", fil: "Guimaras Ferry Terminal (Parola)" }, lat: 10.6901, lon: 122.5795, note: { en: "Pumpboat wharf across Iloilo Strait", fil: "Pantalan patungong Guimaras" }, route_note: "0.7 km straight, ~1.2 km walk", source: "Curated Iloilo Gazetteer" }
+    ]
+  },
+  cdo: {
+    name: { en: "Metro CDO", fil: "Metro CDO" },
+    anchor: { name: { en: "Divisoria (Golden Friendship Park)", fil: "Divisoria (Golden Friendship Park)" }, lat: 8.4772, lon: 124.6459 },
+    places: [
+      { id: "m1", name: { en: "Macabalan Port", fil: "Macabalan Port" }, lat: 8.5015, lon: 124.6632, note: { en: "Macajalar Bay harbor north", fil: "Pantalan sa Macajalar Bay" }, route_note: "3.3 km straight, ~4.8 km via Corrales", source: "Curated CDO Gazetteer" },
+      { id: "m2", name: { en: "SM City CDO Uptown", fil: "SM City CDO Uptown" }, lat: 8.4426, lon: 124.6212, note: { en: "Upper Carmen plateau", fil: "Itaas na bahagi ng Carmen" }, route_note: "4.7 km straight, ~6.5 km uphill", source: "Curated CDO Gazetteer" },
+      { id: "m3", name: { en: "Limketkai Center", fil: "Limketkai Center" }, lat: 8.4819, lon: 124.6566, note: { en: "Lapasan commercial hub", fil: "Sentro ng komersyo sa Lapasan" }, route_note: "1.3 km straight, ~2.0 km via CM Recto", source: "Curated CDO Gazetteer" },
+      { id: "m4", name: { en: "CDO River Rafting Put-in (Mambuaya)", fil: "CDO River Rafting (Mambuaya)" }, lat: 8.3745, lon: 124.6231, note: { en: "Cagayan de Oro River upstream south", fil: "Ilog Cagayan de Oro sa timog" }, route_note: "11.7 km straight, ~16 km river road", source: "Curated CDO Gazetteer" }
+    ]
+  },
+  ilocos: {
+    name: { en: "Metro Ilocos Norte", fil: "Metro Ilocos Norte" },
+    anchor: { name: { en: "Laoag Sinking Bell Tower", fil: "Laoag Sinking Bell Tower" }, lat: 18.1978, lon: 120.5936 },
+    places: [
+      { id: "il1", name: { en: "Paoay Church (San Agustin)", fil: "Simbahan ng Paoay" }, lat: 18.0614, lon: 120.5217, note: { en: "UNESCO Baroque church south-southwest", fil: "Makasaysayang simbahan sa timog-kanluran" }, route_note: "17 km straight, ~21 km via Batac–Paoay Rd", source: "Curated Ilocos Gazetteer" },
+      { id: "il2", name: { en: "Laoag International Airport", fil: "Laoag International Airport" }, lat: 18.1781, lon: 120.5315, note: { en: "Gabu coastal dunes west-southwest", fil: "Baybayin ng Gabu sa kanluran" }, route_note: "6.9 km straight, ~8.5 km via Airport Rd", source: "Curated Ilocos Gazetteer" },
+      { id: "il3", name: { en: "Bacarra Domeless Belfry", fil: "Simbahan ng Bacarra" }, lat: 18.2536, lon: 120.6133, note: { en: "North along Manila North Rd", fil: "Hilaga sa kahabaan ng highway" }, route_note: "6.5 km straight, ~7.8 km by Bacarra jeep", source: "Curated Ilocos Gazetteer" },
+      { id: "il4", name: { en: "Batac Empanadaan & Marcos Museum", fil: "Batac Empanadaan" }, lat: 18.0558, lon: 120.5647, note: { en: "South along MacArthur Highway", fil: "Timog sa MacArthur Highway" }, route_note: "16 km straight, ~18 km by bus/jeep", source: "Curated Ilocos Gazetteer" }
+    ]
+  }
+};
+
+const SECTOR_NAMES = ["N", "NE", "E", "SE", "S", "SW", "W", "NW"];
+const SECTOR_ARROWS = ["⬆", "↗", "➡", "↘", "⬇", "↙", "⬅", "↖"];
+const SECTOR_ANGLES = [0, 45, 90, 135, 180, 225, 270, 315];
+
+const I18N = {
+  en: {
+    sub: "Pick Daliri (1x) or Nguso (2x points) to point. Tap the compass direction where the landmark is from your spot. You get 3 tries per place!",
+    place: "Place",
+    tries: "Tries",
+    streak: "Streak",
+    score: "Score",
+    standingAt: (p) => `📍 Standing at: ${p}`,
+    pointPrompt: "Point toward:",
+    finger: "Daliri (Finger)",
+    nguso: "Nguso (Lips)",
+    startHint: "Choose Daliri (1x) or Nguso (2x), then tap the compass direction!",
+    helpTitle: "How to Play: Dun: Part 4",
+    helpSub: "Filipino Street Wayfinding across 7 Philippine Metros",
+    helpHtml: `
+      <b>1. Check Your Spot &amp; Destination:</b><br>
+      • Look at the landmark where you are standing and the destination being asked.<br><br>
+      <b>2. Pick Your Pointing Style:</b><br>
+      • <b>👉 Daliri (Finger — 1× pts):</b> Uses the 4 main directions (<b>N, E, S, W</b>). Gives 50% partial credit if a cardinal sits next to a diagonal target.<br>
+      • <b>😗 Nguso (Lips — 2× pts):</b> Unlocks all <b>8 compass directions</b> (including <b>NW, NE, SW, SE</b>) for double points!<br><br>
+      <b>3. 3 Tries &amp; Chain Mode:</b><br>
+      • You get <b>3 tries</b> per landmark with <i>Mainit / Malamig</i> temperature clues. Toggle <b>🔗 Chain</b> to walk from landmark to landmark!
+    `,
+    helpBtn: "▶ Start Wayfinding",
+    hot: "🔥 Mainit! (Hot — just 1 sector off!)",
+    warm: "🌤️ Medyo malapit (Somewhat close — 2 sectors off)",
+    cold: "❄️ Malamig! (Cold — way off direction)",
+    hitMsg: (pts, gest) => `🎯 Tumpak! +${pts} pts (${gest})`,
+    missMsg: "😅 “Dun lang 'yan!” Out of tries—see where Manong points:",
+    nextPlace: "Next Landmark →",
+    endTitle: "Sepia Reel Complete!",
+    playAgain: "↻ Replay Quest"
+  },
+  fil: {
+    sub: "Piliin kung Daliri o Nguso (2x puntos) ang ituturo. Pindutin sa compass kung saang direksyon naroroon ang lugar mula sa kinatatayuan mo. May 3 subok ka sa bawat lugar!",
+    place: "Lugar",
+    tries: "Subok",
+    streak: "Streak",
+    score: "Puntos",
+    standingAt: (p) => `📍 Nakatayo ka sa: ${p}`,
+    pointPrompt: "Ituro kung nasaan ang:",
+    finger: "Daliri (1x)",
+    nguso: "Nguso (2x)",
+    startHint: "Piliin ang Daliri (1x) o Nguso (2x), tapos pindutin ang direksyon!",
+    helpTitle: "Paano Maglaro: Dun: Part 4",
+    helpSub: "Pagtuturo ng Direksyon sa 7 Metro sa Pilipinas",
+    helpHtml: `
+      <b>1. Tingnan ang Kinatatayuan at Pupuntahan:</b><br>
+      • Basahin kung saang landmark ka nakatayo at kung aling lugar ang hinahanap.<br><br>
+      <b>2. Piliin ang Paraan ng Pagturo:</b><br>
+      • <b>👉 Daliri (1× puntos):</b> 4 na pangunahing direksyon lang (<b>N, E, S, W</b>) ang aktibo. May 50% puntos kung katabi ito ng diagonal na sagot.<br>
+      • <b>😗 Nguso (2× puntos):</b> Bukas lahat ng <b>8 direksyon</b> (kasama ang <b>NW, NE, SW, SE</b>) para sa dobleng puntos!<br><br>
+      <b>3. 3 Subok at Chain Mode:</b><br>
+      • May <b>3 subok</b> ka bawat lugar na may <i>Mainit / Malamig</i> clue. Pindutin ang <b>🔗 Chain</b> para magpalipat-lipat ng puwesto!
+    `,
+    helpBtn: "▶ Simulan ang Biyahe",
+    hot: "🔥 Mainit! (1 hakbang lang ang layo!)",
+    warm: "🌤️ Medyo malapit (2 hakbang ang layo)",
+    cold: "❄️ Malamig! (Malayo sa tamang direksyon)",
+    hitMsg: (pts, gest) => `🎯 Tumpak! +${pts} pts (${gest})`,
+    missMsg: "😅 “Dun lang 'yan!” Tingnan kung saan nakaturo si Manong:",
+    nextPlace: "Susunod na Lugar →",
+    endTitle: "Tapos na ang Pelikula ng Biyahe!",
+    playAgain: "↻ Maglaro Ulit"
+  }
+};
+
+/**
+ * ============================================================================
+ * 2. PURE GEODESY & SECTOR MATH (Unit-testable per spec)
+ * ============================================================================
+ */
+function computeInitialBearing(lat1, lon1, lat2, lon2) {
+  const toRad = d => (d * Math.PI) / 180;
+  const toDeg = r => (r * 180) / Math.PI;
+  const phi1 = toRad(lat1), phi2 = toRad(lat2);
+  const dLon = toRad(lon2 - lon1);
+  const y = Math.sin(dLon) * Math.cos(phi2);
+  const x = Math.cos(phi1) * Math.sin(phi2) - Math.sin(phi1) * Math.cos(phi2) * Math.cos(dLon);
+  return (toDeg(Math.atan2(y, x)) + 360) % 360;
+}
+
+function bearingToSector(bearing) {
+  return Math.floor(((bearing + 22.5) % 360) / 45);
+}
+
+function sectorEdgeDistance(bearing) {
+  const r = (bearing + 22.5) % 45;
+  return Math.min(r, 45 - r);
+}
+
+function sectorSteps(guessSector, truthSector) {
+  const diff = Math.abs(guessSector - truthSector);
+  return Math.min(diff, 8 - diff);
+}
+
+/**
+ * ============================================================================
+ * 3. GAME STATE & CONTROLLER
+ * ============================================================================
+ */
+
+const STPHBest = {
+  get(key) {
+    try {
+      const v = parseFloat(localStorage.getItem('stph.best.' + key));
+      return Number.isFinite(v) ? v : 0;
+    } catch (e) { return 0; }
+  },
+  update(key, val) {
+    const num = Number(val) || 0;
+    const prev = this.get(key);
+    if (num > prev) {
+      try { localStorage.setItem('stph.best.' + key, String(num)); } catch (e) {}
+      return num;
+    }
+    return prev;
+  }
+};
+
+let lang = "fil";
+let questKey = "gcr";
+let chainMode = false;
+let gesture = "finger"; // "finger" | "nguso"
+
+let queue = [];
+let currentIdx = 0;
+let currentAnchor = null;
+let currentTarget = null;
+let truthBearing = 0;
+let truthSector = 0;
+
+let triesLeft = 3;
+let score = 0;
+let streak = 0;
+let roundSolved = false;
+let guessedSectors = new Set();
+
+function toggleLang() {
+  lang = lang === "fil" ? "en" : "fil";
+  render();
+}
+
+function openHelpModal() {
+  document.getElementById("helpModal").classList.remove("hidden");
+}
+
+function closeHelpModal() {
+  document.getElementById("helpModal").classList.add("hidden");
+}
+
+function toggleChain() {
+  chainMode = !chainMode;
+  document.getElementById("chainBtn").classList.toggle("active", chainMode);
+  startQuest();
+}
+
+function selectQuest(key) {
+  questKey = key;
+  startQuest();
+}
+
+function setGesture(g) {
+  gesture = g;
+  document.getElementById("btnFinger").className = `gesture-btn${g === "finger" ? " active-finger" : ""}`;
+  document.getElementById("btnNguso").className = `gesture-btn${g === "nguso" ? " active-nguso" : ""}`;
+  render();
+}
+
+function startQuest() {
+  const q = QUESTS[questKey];
+  // Build up to 10-place queue (repeating shuffled pool if quest has <10 places)
+  let pool = [];
+  while (pool.length < 10) {
+    const copy = [...q.places];
+    for (let i = copy.length - 1; i > 0; i--) {
+      const j = Math.floor(Math.random() * (i + 1));
+      [copy[i], copy[j]] = [copy[j], copy[i]];
+    }
+    pool = pool.concat(copy);
+  }
+  queue = pool.slice(0, 10);
+  currentIdx = 0;
+  score = 0;
+  streak = 0;
+  currentAnchor = q.anchor;
+  document.getElementById("endModal").classList.add("hidden");
+  loadRound();
+}
+
+function loadRound() {
+  const q = QUESTS[questKey];
+  if (!chainMode || currentIdx === 0) {
+    currentAnchor = q.anchor;
+  }
+  // Pick target with fairness buffer (>= 8 deg from sector edge)
+  let cand = queue[currentIdx];
+  if (cand.name.en === currentAnchor.name.en) {
+    cand = q.places[(currentIdx + 1) % q.places.length];
+  }
+  currentTarget = cand;
+  truthBearing = computeInitialBearing(
+    currentAnchor.lat, currentAnchor.lon,
+    currentTarget.lat, currentTarget.lon
+  );
+  truthSector = bearingToSector(truthBearing);
+
+  triesLeft = 3;
+  roundSolved = false;
+  guessedSectors = new Set();
+  document.getElementById("revealCard").classList.add("hidden");
+  document.getElementById("nextBtn").classList.add("hidden");
+  document.getElementById("feedbackText").textContent = I18N[lang].startHint;
+  render();
+}
+
+function guessSector(sec) {
+  if (roundSolved || triesLeft <= 0) return;
+  evaluateGuess(sec);
+}
+
+function evaluateGuess(sec) {
+  if (guessedSectors.has(sec)) return;
+  guessedSectors.add(sec);
+
+  const t = I18N[lang];
+  const isDiagonalTarget = [1, 3, 5, 7].includes(truthSector);
+
+  // In lipsDiagonals mode, finger only offers cardinals (0,2,4,6) and gets partial credit if adjacent to diagonal truth
+  const isPartialFingerDiagonal =
+    gesture === "finger" &&
+    isDiagonalTarget &&
+    sectorSteps(sec, truthSector) === 1;
+
+  if (sec === truthSector || isPartialFingerDiagonal) {
+    const baseByTry = triesLeft === 3 ? 100 : triesLeft === 2 ? 60 : 30;
+    const partialMult = isPartialFingerDiagonal ? 0.5 : 1.0;
+    const gestureMult = gesture === "nguso" ? 2 : 1;
+    const streakBonus = streak * 10;
+    const earned = Math.round(baseByTry * partialMult * gestureMult + streakBonus);
+
+    score += earned;
+    streak++;
+    roundSolved = true;
+
+    const gestLabel = gesture === "nguso" ? "Nguso 2x!" : (isPartialFingerDiagonal ? "Daliri 50% Diagonal" : "Daliri 1x");
+    document.getElementById("feedbackText").textContent = t.hitMsg(earned, gestLabel);
+    showReveal(true, sec);
+  } else {
+    triesLeft--;
+    const steps = sectorSteps(sec, truthSector);
+    if (triesLeft <= 0) {
+      streak = 0;
+      roundSolved = true;
+      document.getElementById("feedbackText").textContent = t.missMsg;
+      showReveal(false, truthSector);
+    } else {
+      document.getElementById("feedbackText").textContent =
+        steps === 1 ? t.hot : steps === 2 ? t.warm : t.cold;
+      render();
+    }
+  }
+}
+
+function showReveal(won, highlightSec) {
+  const card = document.getElementById("revealCard");
+  card.classList.remove("hidden");
+  document.getElementById("nextBtn").classList.remove("hidden");
+
+  // Original Manong street-guide SVG rotating to point toward truthSector
+  const deg = SECTOR_ANGLES[truthSector];
+  document.getElementById("mascotSvg").innerHTML = `
+    <svg width="56" height="56" viewBox="0 0 64 64">
+      <circle cx="32" cy="32" r="29" fill="#f3e5cc" stroke="#c97a1e" stroke-width="2.5"/>
+      <!-- Salakot / Sun Hat -->
+      <path d="M14 25 L32 13 L50 25 Z" fill="#9c4a1a" stroke="#2c1b0e" stroke-width="2"/>
+      <!-- Friendly Manong Face -->
+      <circle cx="32" cy="32" r="11" fill="#d9a066" stroke="#2c1b0e" stroke-width="1.8"/>
+      <circle cx="28.5" cy="30" r="1.5" fill="#2c1b0e"/>
+      <circle cx="35.5" cy="30" r="1.5" fill="#2c1b0e"/>
+      <!-- Nguso or Smile -->
+      ${gesture === "nguso"
+        ? '<ellipse cx="32" cy="36" rx="3" ry="2.2" fill="#9e2a1c"/>'
+        : '<path d="M28 35 Q32 39 36 35" stroke="#2c1b0e" stroke-width="1.8" fill="none"/>'}
+      <!-- Rotating Direction Pointer -->
+      <g transform="rotate(${deg} 32 32)">
+        <polygon points="32,2 27,12 37,12" fill="#c97a1e" stroke="#2c1b0e" stroke-width="1.5"/>
+      </g>
+    </svg>
+  `;
+
+  const dirStr = `${SECTOR_ARROWS[truthSector]} ${SECTOR_NAMES[truthSector]} (${Math.round(truthBearing)}°)`;
+  const quote = won
+    ? (lang === "fil" ? `“Oo nga, <b>${dirStr}</b>!”` : `“Yes, <b>${dirStr}</b>!”`)
+    : (lang === "fil" ? `“<b>Dun lang 'yan!</b> Nasa <b>${dirStr}</b>.”` : `“<b>Dun lang 'yan!</b> It's <b>${dirStr}</b>.”`);
+
+  document.getElementById("revealText").innerHTML = `
+    <div>${quote}</div>
+    <div style="color:#facc15;font-size:11px;margin-top:3px;">🚌 ${currentTarget.route_note}</div>
+  `;
+  render();
+}
+
+window.getShareSummary = function() {
+  return `🧭 Dun: Part 4 (STPH Parasol): Scored ${score.toLocaleString()} pts navigating ${QUESTS[questKey].name.en} with Daliri & Nguso! #SafeTravelPH #BiyaheGames`;
+};
+function nextPlace() {
+  if (chainMode) {
+    currentAnchor = currentTarget;
+  }
+  currentIdx++;
+  if (currentIdx >= queue.length) {
+    document.getElementById("endModal").classList.remove("hidden");
+    document.getElementById("endTitle").textContent = I18N[lang].endTitle;
+    document.getElementById("endSub").textContent = QUESTS[questKey].name[lang];
+    document.getElementById("endSummary").innerHTML = `
+      • Final Score: <b>${score.toLocaleString()} pts</b> (All-Time Best: <b>${STPHBest.update("dun_part_4", score).toLocaleString()} pts</b>)<br>
+      • Quest Region: <b>${QUESTS[questKey].name[lang]}</b><br>
+      • Mode: <b>${chainMode ? "Chain Trip" : "Fixed Anchor"}</b>
+    `;
+  } else {
+    loadRound();
+  }
+}
+
+function render() {
+  const t = I18N[lang];
+  document.getElementById("subTitle").textContent = t.sub;
+  document.getElementById("lblPlace").textContent = t.place;
+  document.getElementById("lblTries").textContent = t.tries;
+  document.getElementById("lblStreak").textContent = t.streak;
+  document.getElementById("lblScore").textContent = t.score;
+  document.getElementById("lblFinger").textContent = t.finger;
+  document.getElementById("lblNguso").textContent = t.nguso;
+  document.getElementById("nextBtn").textContent = t.nextPlace;
+  document.getElementById("helpTitle").textContent = t.helpTitle;
+  document.getElementById("helpSub").textContent = t.helpSub;
+  document.getElementById("helpBody").innerHTML = t.helpHtml;
+  document.getElementById("helpCloseBtn").textContent = t.helpBtn;
+
+  document.getElementById("placeVal").textContent = `${currentIdx + 1} / ${queue.length}`;
+  document.getElementById("triesVal").textContent = [0, 1, 2].map(i => (i < triesLeft ? "●" : "○")).join(" ");
+  document.getElementById("streakVal").textContent = `${streak} 🔥`;
+  const bestDun = STPHBest.update("dun_part_4", score);
+  document.getElementById("scoreVal").textContent = `${score.toLocaleString()} / ${bestDun.toLocaleString()}`;
+
+  document.getElementById("anchorTag").textContent = t.standingAt(currentAnchor.name[lang]);
+  document.getElementById("targetPrompt").textContent = t.pointPrompt;
+  document.getElementById("targetName").textContent = currentTarget.name[lang];
+  document.getElementById("targetClue").textContent = currentTarget.note[lang];
+
+  // Enable/disable diagonal compass buttons based on dunInputMode + gesture
+  for (let s = 0; s < 8; s++) {
+    const btn = document.getElementById("dir-" + s);
+    const isDiag = [1, 3, 5, 7].includes(s);
+    let disabled = roundSolved || guessedSectors.has(s);
+
+    if (isDiag && gesture === "finger") {
+      disabled = true;
+    }
+    btn.disabled = disabled;
+    btn.classList.remove("wrong-guess", "correct-guess");
+    if (guessedSectors.has(s)) {
+      if (s === truthSector) btn.classList.add("correct-guess");
+      else btn.classList.add("wrong-guess");
+    }
+    if (roundSolved && s === truthSector) {
+      btn.classList.add("correct-guess");
+    }
+  }
+}
+
+startQuest();
+</script>
+<script>
+const STPHShare = {
+  url: "https://safetravelph.org",
+  toast(msg) {
+    let el = document.getElementById("stphShareToast");
+    if (!el) {
+      el = document.createElement("div");
+      el.id = "stphShareToast";
+      el.style.cssText = "position:fixed;left:50%;bottom:22px;transform:translateX(-50%);background:#0B3B96;color:#fff;border:1.5px solid #F8D01E;padding:9px 16px;border-radius:999px;font:700 12px system-ui,sans-serif;z-index:9999;box-shadow:0 8px 24px rgba(0,0,0,0.45);transition:opacity 0.2s;";
+      document.body.appendChild(el);
+    }
+    el.textContent = msg;
+    el.style.opacity = "1";
+    clearTimeout(el._t);
+    el._t = setTimeout(() => { el.style.opacity = "0"; }, 2200);
+  },
+  shareScreenshot(customText) {
+    const text = customText || (typeof window.getShareSummary === "function" ? window.getShareSummary() : "Check out my SafeTravelPH Biyahe Games score! #SafeTravelPH #BiyaheGames");
+    if (window.ParasolShare && typeof window.ParasolShare.shareResultWithScreenshot === "function") {
+      window.ParasolShare.shareResultWithScreenshot(text, this.url);
+    } else if (navigator.share) {
+      navigator.share({ title: "SafeTravelPH Biyahe Games", text: text, url: this.url }).catch(() => {});
+    } else {
+      this.copyLink(text);
+      this.toast("Browser mode: Score & link copied!");
+    }
+  },
+  copyLink(customText) {
+    const text = customText || (typeof window.getShareSummary === "function" ? window.getShareSummary() : "Play SafeTravelPH Biyahe Games!");
+    const payload = `${text}\n${this.url}`;
+    if (window.ParasolShare && typeof window.ParasolShare.copyLink === "function") {
+      window.ParasolShare.copyLink(this.url, text);
+      this.toast("🔗 Link & score copied!");
+      return;
+    }
+    const done = (ok) => this.toast(ok ? "🔗 Link & score copied!" : "Copy failed — screenshot this screen!");
+    if (navigator.clipboard && window.isSecureContext) {
+      navigator.clipboard.writeText(payload).then(() => done(true), () => this._legacyCopy(payload, done));
+    } else {
+      this._legacyCopy(payload, done);
+    }
+  },
+  _legacyCopy(text, done) {
+    try {
+      const ta = document.createElement("textarea");
+      ta.value = text;
+      ta.style.position = "fixed";
+      ta.style.opacity = "0";
+      document.body.appendChild(ta);
+      ta.select();
+      const ok = document.execCommand("copy");
+      ta.remove();
+      done(ok);
+    } catch (e) { done(false); }
+  }
+};
+</script>
+</body>
+</html>

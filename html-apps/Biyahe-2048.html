@@ -1,0 +1,856 @@
+<!doctype html>
+<html lang="fil">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="color-scheme" content="light dark">
+<title>Biyahe 2048</title>
+<style>
+  :root {
+    --bg: #fbf5e6;
+    --ink: #1d2433;
+    --muted: #66708a;
+    --panel: #ffffff;
+    --line: #e4d9bd;
+    --board: #26324f;
+    --cell: #34426a;
+    --accent: #d6372b;
+    --accent-ink: #ffffff;
+    --gold: #ffc533;
+    --gap: 10px;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --bg: #0f1320;
+      --ink: #f3efe4;
+      --muted: #9ba5bd;
+      --panel: #1a2133;
+      --line: #2b3552;
+      --board: #090c15;
+      --cell: #1a2236;
+    }
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; }
+  body {
+    background: var(--bg);
+    color: var(--ink);
+    font-family: system-ui, -apple-system, "Segoe UI", Roboto, "Noto Sans", sans-serif;
+    min-height: 100vh;
+    min-height: 100dvh;
+    padding: 16px 16px calc(24px + env(safe-area-inset-bottom));
+    display: flex;
+    justify-content: center;
+    -webkit-tap-highlight-color: transparent;
+  }
+  .wrap { width: 100%; max-width: 460px; }
+
+  .top { display: flex; align-items: flex-end; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
+  h1 { margin: 0; font-size: 34px; line-height: 1; letter-spacing: -0.02em; }
+  h1 span { color: var(--accent); }
+  .tag { margin: 6px 0 0; color: var(--muted); font-size: 13px; max-width: 26ch; }
+  .stripe {
+    height: 5px; border-radius: 3px; margin: 12px 0 14px;
+    background: linear-gradient(90deg, var(--accent) 0 33%, var(--gold) 33% 66%, #2b6cb0 66% 100%);
+  }
+  .scores { display: flex; gap: 8px; }
+  .box { background: var(--panel); border: 1px solid var(--line); border-radius: 10px; padding: 6px 12px; min-width: 78px; text-align: center; }
+  .box small { display: block; font-size: 10px; letter-spacing: 0.08em; color: var(--muted); font-weight: 700; }
+  .box b { font-size: 20px; font-variant-numeric: tabular-nums; }
+
+  .controls { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin-bottom: 14px; }
+  .seg { display: inline-flex; border: 1px solid var(--line); border-radius: 999px; background: var(--panel); padding: 2px; }
+  .seg button {
+    border: 0; background: transparent; color: var(--muted);
+    font: inherit; font-size: 13px; font-weight: 600;
+    padding: 6px 12px; border-radius: 999px; cursor: pointer;
+  }
+  .seg button[aria-pressed="true"] { background: var(--ink); color: var(--bg); }
+  .btn {
+    font: inherit; font-size: 13px; font-weight: 700;
+    border: 1px solid var(--line); background: var(--panel); color: var(--ink);
+    border-radius: 999px; padding: 8px 14px; cursor: pointer;
+  }
+  .btn.primary { background: var(--accent); color: var(--accent-ink); border-color: transparent; }
+  .controls .btn.primary { margin-left: auto; }
+  .btn:disabled { opacity: 0.45; cursor: default; }
+  button:focus-visible { outline: 3px solid var(--gold); outline-offset: 2px; }
+
+  .board {
+    position: relative; width: 100%; aspect-ratio: 1 / 1;
+    background: var(--board); border-radius: 14px; padding: var(--gap);
+    touch-action: none; user-select: none; -webkit-user-select: none;
+  }
+  .cells { position: absolute; inset: var(--gap); display: grid; grid-template-columns: repeat(4, 1fr); gap: var(--gap); }
+  .cell { background: var(--cell); border-radius: 10px; }
+  .tiles { position: absolute; inset: var(--gap); }
+  .tile {
+    position: absolute; left: 0; top: 0;
+    width: calc((100% - 3 * var(--gap)) / 4);
+    aspect-ratio: 1 / 1;
+    transform: translate(calc(var(--c) * (100% + var(--gap))), calc(var(--r) * (100% + var(--gap))));
+    transition: transform 110ms ease-out;
+  }
+  .tile-inner {
+    position: absolute; inset: 0; border-radius: 10px;
+    display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px;
+    box-shadow: 0 2px 0 rgba(0, 0, 0, 0.25);
+  }
+  .tile-inner.spawn { animation: appear 160ms 100ms backwards; }
+  .tile-inner.merge { animation: pop 200ms 90ms backwards; }
+  .tile-inner.top { box-shadow: 0 0 0 3px var(--gold), 0 0 18px rgba(255, 197, 51, 0.6); }
+  .emoji {
+    font-size: clamp(24px, 8.5vw, 44px);
+    line-height: 1;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+  }
+  .emoji svg {
+    width: clamp(32px, 10.5vw, 52px);
+    height: clamp(24px, 8vw, 40px);
+    display: block;
+  }
+  .name { font-size: clamp(8px, 2.3vw, 11.5px); font-weight: 700; letter-spacing: 0.02em; text-align: center; line-height: 1.05; padding: 0 2px; }
+  @keyframes appear { from { transform: scale(0); opacity: 0; } to { transform: scale(1); opacity: 1; } }
+  @keyframes pop { 0% { transform: scale(0.2); opacity: 0; } 60% { transform: scale(1.18); opacity: 1; } 100% { transform: scale(1); } }
+  @keyframes fade { from { opacity: 0; } to { opacity: 1; } }
+
+  .overlay {
+    position: absolute; inset: 0; z-index: 5; border-radius: 14px;
+    display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 10px;
+    text-align: center; padding: 20px;
+    background: rgba(251, 245, 230, 0.9); color: #1d2433;
+    animation: fade 200ms ease;
+  }
+  @media (prefers-color-scheme: dark) { .overlay { background: rgba(9, 12, 21, 0.9); color: #f3efe4; } }
+  .overlay[hidden] { display: none; }
+  .overlay h2 { margin: 0; font-size: 26px; line-height: 1.15; }
+  .overlay p { margin: 0; opacity: 0.8; font-size: 14px; }
+  .overlay .row { display: flex; gap: 8px; flex-wrap: wrap; justify-content: center; margin-top: 6px; }
+
+  .ladder { list-style: none; margin: 16px 0 0; padding: 0; display: flex; flex-wrap: wrap; gap: 6px; }
+  .chip {
+    display: flex; flex-direction: column; align-items: center; min-width: 44px;
+    padding: 4px 6px; border-radius: 8px; background: var(--panel); border: 1px solid var(--line);
+    opacity: 0.4; font-size: 9px; color: var(--muted); line-height: 1.1; text-align: center;
+  }
+  .chip span {
+    font-size: 18px;
+    height: 20px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+  }
+  .chip span svg {
+    width: 24px;
+    height: 18px;
+    display: block;
+  }
+  .chip.on { opacity: 1; color: var(--ink); }
+  .chip.cur { border-color: var(--accent); box-shadow: 0 0 0 2px var(--accent); }
+  .hint { color: var(--muted); font-size: 12.5px; line-height: 1.45; margin: 14px 0 0; }
+
+  .disclaimer {
+    margin: 14px 0 0;
+    padding: 10px 12px;
+    background: var(--panel);
+    border: 1px solid var(--line);
+    border-left: 4px solid var(--accent);
+    border-radius: 10px;
+    font-size: 12.5px;
+    line-height: 1.45;
+    color: var(--ink);
+  }
+
+  .credits {
+    margin: 14px 0 0;
+    padding-top: 12px;
+    border-top: 1px solid var(--line);
+    font-size: 11.5px;
+    line-height: 1.5;
+    color: var(--muted);
+  }
+  .credits a {
+    color: inherit;
+    text-decoration: underline;
+    text-underline-offset: 2px;
+  }
+
+  .toast {
+    position: fixed; left: 50%; bottom: calc(20px + env(safe-area-inset-bottom));
+    transform: translateX(-50%) translateY(20px);
+    background: var(--ink); color: var(--bg);
+    padding: 8px 14px; border-radius: 999px; font-size: 13px; font-weight: 600;
+    opacity: 0; pointer-events: none; transition: opacity 0.2s, transform 0.2s;
+  }
+  .toast.show { opacity: 1; transform: translateX(-50%); }
+
+  @media (prefers-reduced-motion: reduce) {
+    .tile { transition: none; }
+    .tile-inner, .overlay { animation: none !important; }
+  }
+</style>
+</head>
+<body>
+<main class="wrap">
+  <header class="top">
+    <div>
+      <h1>Biyahe <span>2048</span></h1>
+      <p class="tag" id="tag"></p>
+    </div>
+    <div class="scores">
+      <div class="box"><small>SCORE</small><b id="score">0</b></div>
+      <div class="box"><small>BEST</small><b id="best">0</b></div>
+    </div>
+  </header>
+  <div class="stripe" aria-hidden="true"></div>
+
+  <div class="controls">
+    <div class="seg" role="group" aria-label="Mode">
+      <button type="button" data-mode="random" aria-pressed="true">Random</button>
+      <button type="button" data-mode="daily" aria-pressed="false">Daily</button>
+    </div>
+    <div class="seg" role="group" aria-label="Ladder length">
+      <button type="button" data-ladder="12" aria-pressed="true">12 tiers</button>
+      <button type="button" data-ladder="14" aria-pressed="false">14 tiers</button>
+    </div>
+    <button type="button" class="btn" id="undo">↩ Undo</button>
+    <button type="button" class="btn primary" id="new">Bagong laro</button>
+  </div>
+
+  <div class="board" id="board" role="application" aria-label="Biyahe 2048 game board. Use arrow keys or swipe.">
+    <div class="cells" id="cells" aria-hidden="true"></div>
+    <div class="tiles" id="tiles"></div>
+    <div class="overlay" id="overlay" hidden></div>
+  </div>
+
+  <ol class="ladder" id="ladder" aria-label="Tile ladder"></ol>
+  <p class="hint">Mag-swipe sa board o gamitin ang arrow keys / WASD. Pagsamahin ang magkaparehong sasakyan para umakyat sa susunod na tier. Hindi na nagme-merge ang pinakadulong tile: iyon na ang end ng biyahe.</p>
+  <p class="disclaimer"><strong>BAKIT WALANG TNVS?</strong> Sagot: Eh gusto pa ba natin ng mas mahal at mas kumakain ng espayado kalsada kung marami naman public transport at walkable at bikeable ang ating ciudad?</p>
+  <footer class="credits">
+    <strong>Sanggunian / Reference:</strong> Hangong-laro mula sa orihinal na open-source na <a href="https://github.com/gabrielecirulli/2048" target="_blank" rel="noopener noreferrer">2048</a> na nilikha ni <strong>Gabriele Cirulli</strong> (2014, MIT License), na hango rin sa <em>1024</em> ng Veewo Studio at konsepto ng <em>Threes!</em> ni Asher Vollmer.
+  </footer>
+</main>
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+<script>
+(() => {
+  'use strict';
+
+  const SIZE = 4;
+
+  // Custom crisp inline SVGs for iconic Philippine vehicles
+  const SVG_PEDICAB = `<svg viewBox="0 0 64 48" fill="none" xmlns="http://www.w3.org/2000/svg">
+    <!-- Sidecar canopy -->
+    <path d="M10 14C10 10.5 13 8 17 8H33C36 8 38 10 38 13V16H10V14Z" fill="#E11D48" stroke="#1E293B" stroke-width="2"/>
+    <path d="M12 16H36V31H14C12.5 31 12 29.5 12 28V16Z" fill="#FACC15" stroke="#1E293B" stroke-width="2"/>
+    <!-- Sidecar window & seat -->
+    <rect x="16" y="18" width="16" height="7" rx="2" fill="#E0F2FE" stroke="#1E293B" stroke-width="1.5"/>
+    <!-- Bicycle frame & handlebars -->
+    <path d="M36 28L45 19L53 34M45 19L42 13M39 13H46" stroke="#1E293B" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/>
+    <!-- Cyclist silhouette -->
+    <circle cx="43" cy="8.5" r="3.5" fill="#1E293B"/>
+    <path d="M42 12.5L39 20L45 24" stroke="#1E293B" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/>
+    <!-- Wheels -->
+    <circle cx="21" cy="36" r="7.5" fill="#334155" stroke="#0F172A" stroke-width="2"/>
+    <circle cx="21" cy="36" r="3" fill="#CBD5E1"/>
+    <circle cx="52" cy="36" r="7.5" fill="#334155" stroke="#0F172A" stroke-width="2"/>
+    <circle cx="52" cy="36" r="3" fill="#CBD5E1"/>
+  </svg>`;
+
+  // Upright standard/underbone commuter motorcycle (TMX/Wave style, not a sportbike)
+  const SVG_HABAL = `<svg viewBox="0 0 64 48" fill="none" xmlns="http://www.w3.org/2000/svg">
+    <!-- Rear luggage rack / grab bar -->
+    <path d="M8 22H16" stroke="#475569" stroke-width="2.5" stroke-linecap="round"/>
+    <!-- Long flat bench seat for driver + passenger -->
+    <path d="M13 21.5H33C34.5 21.5 35.5 22.5 35.5 24V25.5H13V21.5Z" fill="#1E293B" stroke="#0F172A" stroke-width="1.6"/>
+    <!-- Upright commuter fuel tank & side cover -->
+    <path d="M33 19.5C33 17.5 35.5 16.5 39 17L43 20.5V25.5H33V19.5Z" fill="#DC2626" stroke="#0F172A" stroke-width="1.8" stroke-linejoin="round"/>
+    <path d="M21 25.5H34L32 32H23L21 25.5Z" fill="#EF4444" stroke="#0F172A" stroke-width="1.6" stroke-linejoin="round"/>
+    <!-- Engine block & exhaust pipe -->
+    <rect x="25" y="29" width="9" height="6" rx="1.5" fill="#94A3B8" stroke="#0F172A" stroke-width="1.5"/>
+    <path d="M26 35H11" stroke="#CBD5E1" stroke-width="2.5" stroke-linecap="round"/>
+    <!-- High commuter handlebars, mirror & round headlight -->
+    <path d="M42 20L40 12.5M37 12.5H43" stroke="#0F172A" stroke-width="2.4" stroke-linecap="round"/>
+    <circle cx="38" cy="9.5" r="2" fill="#E0F2FE" stroke="#0F172A" stroke-width="1.4"/>
+    <rect x="44" y="16.5" width="4" height="5" rx="1.5" fill="#FEF08A" stroke="#0F172A" stroke-width="1.5"/>
+    <!-- Front fork & rear shock -->
+    <path d="M42 20L50 35" stroke="#475569" stroke-width="2.6" stroke-linecap="round"/>
+    <path d="M18 25.5L14 35" stroke="#475569" stroke-width="2.2" stroke-linecap="round"/>
+    <!-- Front & Rear fenders -->
+    <path d="M8 31C10 27.5 17 27.5 19.5 31" stroke="#DC2626" stroke-width="2.4" stroke-linecap="round"/>
+    <path d="M44.5 29.5C47 26.5 52.5 26.5 55 29.5" stroke="#DC2626" stroke-width="2.4" stroke-linecap="round"/>
+    <!-- Spoked wheels -->
+    <circle cx="14" cy="36" r="7.5" fill="#334155" stroke="#0F172A" stroke-width="2.2"/>
+    <circle cx="14" cy="36" r="3.2" fill="#E2E8F0"/>
+    <circle cx="50" cy="36" r="7.5" fill="#334155" stroke="#0F172A" stroke-width="2.2"/>
+    <circle cx="50" cy="36" r="3.2" fill="#E2E8F0"/>
+  </svg>`;
+
+  const SVG_JEEPNEY = `<svg viewBox="0 0 68 48" fill="none" xmlns="http://www.w3.org/2000/svg">
+    <!-- Roof & Top Rack -->
+    <rect x="6" y="9" width="46" height="3.5" rx="1.5" fill="#E2E8F0" stroke="#0F172A" stroke-width="1.6"/>
+    <path d="M8 12.5H49L52 21H8V12.5Z" fill="#DC2626" stroke="#0F172A" stroke-width="1.8" stroke-linejoin="round"/>
+    <!-- Long Hood (Sarao style) -->
+    <path d="M48 21H60C62.2 21 63.5 22.5 63.5 24.8V33.5H48V21Z" fill="#FACC15" stroke="#0F172A" stroke-width="1.8" stroke-linejoin="round"/>
+    <!-- Hood Ornament / Horse -->
+    <path d="M59 21V17.5L61.5 16.5" stroke="#0F172A" stroke-width="2" stroke-linecap="round"/>
+    <!-- Passenger Cabin Body -->
+    <rect x="6" y="21" width="42" height="12.5" rx="1.5" fill="#2563EB" stroke="#0F172A" stroke-width="1.8"/>
+    <!-- Decorative Jeepney Stripes -->
+    <path d="M7 27.5H47" stroke="#FACC15" stroke-width="2.5"/>
+    <path d="M7 30.2H47" stroke="#FFFFFF" stroke-width="1.5"/>
+    <!-- Open Passenger Windows -->
+    <rect x="10" y="14.5" width="8" height="5" rx="1" fill="#BAE6FD" stroke="#0F172A" stroke-width="1.3"/>
+    <rect x="20.5" y="14.5" width="8" height="5" rx="1" fill="#BAE6FD" stroke="#0F172A" stroke-width="1.3"/>
+    <rect x="31" y="14.5" width="8" height="5" rx="1" fill="#BAE6FD" stroke="#0F172A" stroke-width="1.3"/>
+    <!-- Windshield -->
+    <path d="M41.5 14.5H47.5L49.5 19.5H41.5V14.5Z" fill="#E0F2FE" stroke="#0F172A" stroke-width="1.3"/>
+    <!-- Chrome Bumper & Headlight -->
+    <rect x="61.5" y="29.5" width="4" height="4.5" rx="1" fill="#E2E8F0" stroke="#0F172A" stroke-width="1.4"/>
+    <circle cx="62" cy="24.5" r="2" fill="#FEF08A" stroke="#0F172A" stroke-width="1.2"/>
+    <!-- Wheels -->
+    <circle cx="17" cy="36.5" r="6.8" fill="#1E293B" stroke="#0F172A" stroke-width="2"/>
+    <circle cx="17" cy="36.5" r="2.8" fill="#E2E8F0"/>
+    <circle cx="51" cy="36.5" r="6.8" fill="#1E293B" stroke="#0F172A" stroke-width="2"/>
+    <circle cx="51" cy="36.5" r="2.8" fill="#E2E8F0"/>
+  </svg>`;
+
+  // Boxy Isuzu Crosswind / AUV style UV Express
+  const SVG_UV_EXPRESS = `<svg viewBox="0 0 68 48" fill="none" xmlns="http://www.w3.org/2000/svg">
+    <!-- Roof rack -->
+    <rect x="11" y="8.5" width="32" height="2.5" rx="1" fill="#94A3B8" stroke="#0F172A" stroke-width="1.3"/>
+    <!-- Rear mounted spare tire (classic Crosswind XUV look) -->
+    <rect x="4" y="18" width="4.5" height="12" rx="2" fill="#1E293B" stroke="#0F172A" stroke-width="1.6"/>
+    <!-- Boxy AUV Upper Cabin & Sloped Hood -->
+    <path d="M8.5 13C8.5 11.6 9.6 10.8 11 10.8H44.5C46 10.8 47.2 11.6 48 13L52 21H60.5C62.2 21 63.5 22.3 63.5 24V33.5H8.5V13Z" fill="#F8FAFC" stroke="#0F172A" stroke-width="1.8" stroke-linejoin="round"/>
+    <!-- Two-tone lower cladding (silver/slate AUV trim) -->
+    <path d="M8.5 27.5H63.5V33.5H8.5V27.5Z" fill="#CBD5E1" stroke="#0F172A" stroke-width="1.5"/>
+    <!-- UV Express Green/Teal Livery Stripe -->
+    <path d="M9.5 24.5H62.5" stroke="#059669" stroke-width="2.6"/>
+    <!-- Boxy AUV Side Windows (Rear, Middle, Front) -->
+    <rect x="11.5" y="13.5" width="10" height="6.8" rx="1.2" fill="#BAE6FD" stroke="#0F172A" stroke-width="1.4"/>
+    <rect x="23.5" y="13.5" width="11" height="6.8" rx="1.2" fill="#BAE6FD" stroke="#0F172A" stroke-width="1.4"/>
+    <path d="M36.5 13.5H45.2L48.5 20.3H36.5V13.5Z" fill="#E0F2FE" stroke="#0F172A" stroke-width="1.4" stroke-linejoin="round"/>
+    <!-- UV Route Signboard on Windshield -->
+    <rect x="38.5" y="17.2" width="7.5" height="2.6" rx="0.6" fill="#FACC15" stroke="#0F172A" stroke-width="0.9"/>
+    <!-- Headlight & Bumper -->
+    <rect x="60.5" y="22.5" width="3" height="3.5" rx="0.8" fill="#FEF08A" stroke="#0F172A" stroke-width="1.2"/>
+    <rect x="61" y="29" width="3.8" height="4.5" rx="1" fill="#475569" stroke="#0F172A" stroke-width="1.3"/>
+    <!-- Wheels -->
+    <circle cx="18" cy="35.8" r="6.8" fill="#1E293B" stroke="#0F172A" stroke-width="2"/>
+    <circle cx="18" cy="35.8" r="3" fill="#E2E8F0"/>
+    <circle cx="51" cy="35.8" r="6.8" fill="#1E293B" stroke="#0F172A" stroke-width="2"/>
+    <circle cx="51" cy="35.8" r="3" fill="#E2E8F0"/>
+  </svg>`;
+
+  const TIERS = {
+    paa:       { e: '🚶', n: 'Paa' },
+    bisikleta: { e: '🚲', n: 'Bisikleta' },
+    pedicab:   { e: '🛺', svg: SVG_PEDICAB, n: 'Pedicab' },
+    tricycle:  { e: '🛺', n: 'Tricycle' },
+    habal:     { e: '🏍️', svg: SVG_HABAL, n: 'Habal-habal' },
+    taxi:      { e: '🚕', n: 'Taxi' },
+    jeepney:   { e: '🚐', svg: SVG_JEEPNEY, n: 'Jeepney' },
+    puj:       { e: '🚎', n: 'Modern PUJ' },
+    uv:        { e: '🚐', svg: SVG_UV_EXPRESS, n: 'UV Express' },
+    bus:       { e: '🚌', n: 'Bus' },
+    p2p:       { e: '🚍', n: 'P2P' },
+    lrt:       { e: '🚈', n: 'LRT' },
+    mrt:       { e: '🚆', n: 'MRT' },
+    subway:    { e: '🚇', n: 'Subway' }
+  };
+
+  // Data-driven ladders. Tier 0 is the lowest.
+  const LADDERS = {
+    12: ['paa', 'bisikleta', 'tricycle', 'habal', 'taxi', 'jeepney', 'puj', 'uv', 'bus', 'lrt', 'mrt', 'subway'],
+    14: ['paa', 'bisikleta', 'pedicab', 'tricycle', 'habal', 'taxi', 'jeepney', 'puj', 'uv', 'bus', 'p2p', 'lrt', 'mrt', 'subway']
+  };
+
+  const $ = (s) => document.querySelector(s);
+  const tilesEl = $('#tiles');
+  const overlayEl = $('#overlay');
+  const scoreEl = $('#score');
+  const bestEl = $('#best');
+  const ladderEl = $('#ladder');
+  const undoBtn = $('#undo');
+  const toastEl = $('#toast');
+  const tagEl = $('#tag');
+
+  // ---------- storage (best effort) ----------
+  const store = {
+    get(k) { try { return localStorage.getItem(k); } catch (e) { return null; } },
+    set(k, v) { try { localStorage.setItem(k, v); } catch (e) { /* ignore */ } }
+  };
+
+  // ---------- seeded PRNG ----------
+  let rngState = 1;
+  function rnd() {
+    rngState = (rngState + 0x6D2B79F5) | 0;
+    let t = Math.imul(rngState ^ (rngState >>> 15), 1 | rngState);
+    t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+  }
+  function hashStr(s) {
+    let h = 2166136261 >>> 0;
+    for (let i = 0; i < s.length; i++) { h ^= s.charCodeAt(i); h = Math.imul(h, 16777619); }
+    return h >>> 0;
+  }
+  function todayManila() {
+    try {
+      return new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Manila', year: 'numeric', month: '2-digit', day: '2-digit' }).format(new Date());
+    } catch (e) {
+      return new Date().toISOString().slice(0, 10);
+    }
+  }
+
+  // ---------- state ----------
+  let ladderN = store.get('b2048.ladder') === '14' ? 14 : 12;
+  let mode = store.get('b2048.mode') === 'daily' ? 'daily' : 'random';
+  let grid, nextId, score, best, over, won, keepGoing, undoLeft, undoSnap, maxTier, dateStr;
+  const els = new Map();
+
+  const ladder = () => LADDERS[ladderN];
+  const topTier = () => ladder().length - 1;
+  const info = (v) => TIERS[ladder()[v]];
+  const iconMarkup = (meta) => meta.svg ? meta.svg : meta.e;
+  const valueOf = (v) => Math.pow(2, v + 1);
+  const emptyGrid = () => Array.from({ length: SIZE }, () => Array(SIZE).fill(null));
+  const bestKey = () => mode === 'daily'
+    ? `b2048.best.daily.${ladderN}.${dateStr}`
+    : `b2048.best.random.${ladderN}`;
+
+  function tierColors(i) {
+    const n = ladder().length;
+    if (i === n - 1) return { bg: '#2b2f77', fg: '#ffffff' };
+    const t = n > 1 ? i / (n - 1) : 0;
+    const h = Math.round(48 + t * 172);
+    const l = Math.round(84 - t * 50);
+    return { bg: `hsl(${h} 72% ${l}%)`, fg: l >= 40 ? '#1d2433' : '#ffffff' };
+  }
+
+  // ---------- game setup ----------
+  function newGame() {
+    dateStr = todayManila();
+    rngState = mode === 'daily'
+      ? (hashStr(`biyahe2048|${dateStr}|${ladderN}`) | 0)
+      : ((Math.random() * 4294967296) | 0);
+    tilesEl.textContent = '';
+    els.clear();
+    grid = emptyGrid();
+    nextId = 1; score = 0; over = false; won = false; keepGoing = false;
+    undoLeft = 1; undoSnap = null; maxTier = 0;
+    best = parseInt(store.get(bestKey()) || '0', 10) || 0;
+    const allTime = parseInt(store.get('stph.best.biyahe_2048') || '0', 10) || 0;
+    if (best > allTime) store.set('stph.best.biyahe_2048', String(best));
+    overlayEl.hidden = true;
+    spawn(); spawn();
+    buildLadder();
+    updateTag();
+    render();
+    updateHud();
+  }
+
+  function spawn() {
+    const empty = [];
+    for (let r = 0; r < SIZE; r++) for (let c = 0; c < SIZE; c++) if (!grid[r][c]) empty.push([r, c]);
+    if (!empty.length) return;
+    const [r, c] = empty[Math.floor(rnd() * empty.length)];
+    const v = rnd() < 0.9 ? 0 : 1;
+    grid[r][c] = { id: nextId++, v, r, c, fx: 'spawn' };
+    if (v > maxTier) maxTier = v;
+  }
+
+  // ---------- moving ----------
+  function linesFor(dir) {
+    const lines = [];
+    for (let i = 0; i < SIZE; i++) {
+      const line = [];
+      for (let j = 0; j < SIZE; j++) {
+        if (dir === 'left') line.push([i, j]);
+        else if (dir === 'right') line.push([i, SIZE - 1 - j]);
+        else if (dir === 'up') line.push([j, i]);
+        else line.push([SIZE - 1 - j, i]);
+      }
+      lines.push(line);
+    }
+    return lines;
+  }
+
+  function overlayOpen() { return !overlayEl.hidden; }
+
+  function move(dir) {
+    if (over || overlayOpen()) return false;
+    const top = topTier();
+    const plan = [];
+    let moved = false;
+
+    for (const line of linesFor(dir)) {
+      const ts = line.map(([r, c]) => grid[r][c]).filter(Boolean);
+      let idx = 0;
+      for (let i = 0; i < ts.length; i++) {
+        const [r, c] = line[idx++];
+        if (i + 1 < ts.length && ts[i].v === ts[i + 1].v && ts[i].v < top) {
+          plan.push({ a: ts[i], b: ts[i + 1], r, c });
+          i++;
+          moved = true;
+        } else {
+          plan.push({ a: ts[i], r, c });
+          if (ts[i].r !== r || ts[i].c !== c) moved = true;
+        }
+      }
+    }
+    if (!moved) return false;
+
+    undoSnap = snapshot();
+    const ng = emptyGrid();
+    const dying = [];
+    let merged = false;
+    for (const p of plan) {
+      if (p.b) {
+        p.a.r = p.r; p.a.c = p.c; p.b.r = p.r; p.b.c = p.c;
+        dying.push(p.a, p.b);
+        const v = p.a.v + 1;
+        ng[p.r][p.c] = { id: nextId++, v, r: p.r, c: p.c, fx: 'merge' };
+        score += valueOf(v);
+        if (v > maxTier) maxTier = v;
+        merged = true;
+      } else {
+        p.a.r = p.r; p.a.c = p.c;
+        ng[p.r][p.c] = p.a;
+      }
+    }
+    grid = ng;
+
+    for (const t of dying) {
+      const el = els.get(t.id);
+      if (el) { setPos(el, t); els.delete(t.id); setTimeout(() => el.remove(), 140); }
+    }
+
+    spawn();
+    if (merged) { try { navigator.vibrate && navigator.vibrate(6); } catch (e) { /* ignore */ } }
+
+    if (score > best) {
+      best = score;
+      store.set(bestKey(), String(best));
+      const allTime = parseInt(store.get('stph.best.biyahe_2048') || '0', 10) || 0;
+      if (best > allTime) store.set('stph.best.biyahe_2048', String(best));
+    }
+    render();
+    updateHud();
+
+    if (!canMove()) { over = true; showOverlay('over'); }
+    else if (!won && maxTier === top) { won = true; showOverlay('win'); }
+    return true;
+  }
+
+  function canMove() {
+    const top = topTier();
+    for (let r = 0; r < SIZE; r++) {
+      for (let c = 0; c < SIZE; c++) {
+        const t = grid[r][c];
+        if (!t) return true;
+        if (t.v < top) {
+          if (c + 1 < SIZE && grid[r][c + 1] && grid[r][c + 1].v === t.v) return true;
+          if (r + 1 < SIZE && grid[r + 1][c] && grid[r + 1][c].v === t.v) return true;
+        }
+      }
+    }
+    return false;
+  }
+
+  // ---------- undo ----------
+  function snapshot() {
+    const tiles = [];
+    for (let r = 0; r < SIZE; r++) for (let c = 0; c < SIZE; c++) {
+      const t = grid[r][c];
+      if (t) tiles.push({ id: t.id, v: t.v, r: t.r, c: t.c });
+    }
+    return { tiles, nextId, score, rng: rngState, won, keepGoing, maxTier };
+  }
+  function restore(s) {
+    tilesEl.textContent = '';
+    els.clear();
+    grid = emptyGrid();
+    s.tiles.forEach((t) => { grid[t.r][t.c] = { ...t }; });
+    nextId = s.nextId; score = s.score; rngState = s.rng;
+    won = s.won; keepGoing = s.keepGoing; maxTier = s.maxTier;
+    over = false;
+    overlayEl.hidden = true;
+    render();
+    updateHud();
+  }
+  function undo() {
+    if (!(undoLeft > 0 && undoSnap)) return;
+    const s = undoSnap;
+    undoSnap = null; undoLeft = 0;
+    restore(s);
+  }
+
+  // ---------- rendering ----------
+  function setPos(el, t) {
+    el.style.setProperty('--r', t.r);
+    el.style.setProperty('--c', t.c);
+  }
+
+  function makeTileEl(t) {
+    const el = document.createElement('div');
+    el.className = 'tile';
+    setPos(el, t);
+    const inner = document.createElement('div');
+    inner.className = 'tile-inner' + (t.fx ? ' ' + t.fx : '') + (t.v === topTier() ? ' top' : '');
+    const col = tierColors(t.v);
+    const meta = info(t.v);
+    inner.style.background = col.bg;
+    inner.style.color = col.fg;
+    inner.innerHTML = `<span class="emoji" aria-hidden="true">${iconMarkup(meta)}</span><span class="name">${meta.n}</span>`;
+    el.setAttribute('aria-label', meta.n);
+    el.appendChild(inner);
+    t.fx = null;
+    return el;
+  }
+
+  function render() {
+    for (let r = 0; r < SIZE; r++) {
+      for (let c = 0; c < SIZE; c++) {
+        const t = grid[r][c];
+        if (!t) continue;
+        let el = els.get(t.id);
+        if (!el) {
+          el = makeTileEl(t);
+          tilesEl.appendChild(el);
+          els.set(t.id, el);
+        } else {
+          setPos(el, t);
+        }
+      }
+    }
+    updateLadder();
+  }
+
+  function updateHud() {
+    scoreEl.textContent = score.toLocaleString();
+    bestEl.textContent = best.toLocaleString();
+    undoBtn.disabled = !(undoLeft > 0 && undoSnap);
+  }
+
+  function updateTag() {
+    tagEl.textContent = mode === 'daily'
+      ? `Daily board · ${dateStr}`
+      : `Pagsamahin ang magkaparehong sasakyan hanggang ${info(topTier()).n}!`;
+  }
+
+  function buildLadder() {
+    ladderEl.textContent = '';
+    ladder().forEach((k) => {
+      const li = document.createElement('li');
+      li.className = 'chip';
+      li.innerHTML = `<span aria-hidden="true">${iconMarkup(TIERS[k])}</span>${TIERS[k].n}`;
+      ladderEl.appendChild(li);
+    });
+  }
+  function updateLadder() {
+    [...ladderEl.children].forEach((li, i) => {
+      li.classList.toggle('on', i <= maxTier);
+      li.classList.toggle('cur', i === maxTier);
+    });
+  }
+
+  function syncControls() {
+    document.querySelectorAll('[data-mode]').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.mode === mode)));
+    document.querySelectorAll('[data-ladder]').forEach((b) => b.setAttribute('aria-pressed', String(Number(b.dataset.ladder) === ladderN)));
+  }
+
+  // ---------- overlays, sharing ----------
+  function showOverlay(kind) {
+    const topInfo = info(topTier());
+    if (kind === 'win') {
+      overlayEl.innerHTML =
+        `<h2>${topInfo.e} Nakarating ka sa ${topInfo.n}!</h2>` +
+        `<p>Naka-build ka na ng buong transit system. Score: ${score.toLocaleString()}</p>` +
+        `<div class="row"><button type="button" class="btn primary" data-act="keep">Tuloy pa</button>` +
+        `<button type="button" class="btn primary" data-act="share-shot">📤 Share Screenshot</button><button type="button" class="btn" data-act="copy-link">🔗 Copy Link</button>` +
+        `<button type="button" class="btn" data-act="new">Bagong laro</button></div>`;
+    } else {
+      overlayEl.innerHTML =
+        `<h2>🚦 Gridlock!</h2>` +
+        `<p>Wala nang galaw. Score: ${score.toLocaleString()} · Pinakamataas: ${info(maxTier).n}</p>` +
+        `<div class="row"><button type="button" class="btn primary" data-act="new">Bagong laro</button>` +
+        `<button type="button" class="btn primary" data-act="share-shot">📤 Share Screenshot</button><button type="button" class="btn" data-act="copy-link">🔗 Copy Link</button>` +
+        (undoLeft > 0 && undoSnap ? `<button type="button" class="btn" data-act="undo">↩ Undo</button>` : '') +
+        `</div>`;
+    }
+    overlayEl.hidden = false;
+  }
+
+  function shareText() {
+    const rows = grid.map((row) => row.map((t) => (t ? info(t.v).e : '⬛')).join('')).join('\n');
+    const head = `Biyahe 2048 ${info(topTier()).e}` + (mode === 'daily' ? ` · Daily ${dateStr}` : '');
+    return `${head}\nScore: ${score.toLocaleString()} · Pinakamataas: ${info(maxTier).n}\n${rows}`;
+  }
+
+  let toastTimer = null;
+  function toast(msg) {
+    toastEl.textContent = msg;
+    toastEl.classList.add('show');
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(() => toastEl.classList.remove('show'), 1800);
+  }
+
+  function copyText(text) {
+    const done = (ok) => toast(ok ? 'Nakopya na! I-paste kahit saan.' : 'Hindi makopya. I-screenshot na lang!');
+    function legacy() {
+      try {
+        const ta = document.createElement('textarea');
+        ta.value = text;
+        ta.style.position = 'fixed';
+        ta.style.opacity = '0';
+        document.body.appendChild(ta);
+        ta.select();
+        const ok = document.execCommand('copy');
+        ta.remove();
+        done(ok);
+      } catch (e) { done(false); }
+    }
+    if (navigator.clipboard && window.isSecureContext) {
+      navigator.clipboard.writeText(text).then(() => done(true), legacy);
+    } else {
+      legacy();
+    }
+  }
+
+  overlayEl.addEventListener('click', (e) => {
+    const b = e.target.closest('[data-act]');
+    if (!b) return;
+    const act = b.dataset.act;
+    if (act === 'keep') { keepGoing = true; overlayEl.hidden = true; }
+    else if (act === 'new') newGame();
+    else if (act === 'share-shot') STPHShare.shareScreenshot(shareText() + " #SafeTravelPH #Biyahe2048");
+    else if (act === 'copy-link') STPHShare.copyLink(shareText() + " #SafeTravelPH #Biyahe2048");
+    else if (act === 'undo') undo();
+  });
+
+  document.addEventListener('click', (e) => {
+    const b = e.target.closest('button');
+    if (b && e.detail !== 0) b.blur();
+  });
+
+  // ---------- input ----------
+  const KEYS = {
+    ArrowUp: 'up', ArrowRight: 'right', ArrowDown: 'down', ArrowLeft: 'left',
+    w: 'up', d: 'right', s: 'down', a: 'left', W: 'up', D: 'right', S: 'down', A: 'left'
+  };
+  window.addEventListener('keydown', (e) => {
+    if (e.metaKey || e.ctrlKey || e.altKey) return;
+    const dir = KEYS[e.key];
+    if (!dir) return;
+    e.preventDefault();
+    move(dir);
+  });
+
+  const boardEl = $('#board');
+  let sx = 0, sy = 0, sid = null;
+  boardEl.addEventListener('pointerdown', (e) => {
+    if (e.target.closest('.overlay')) return;
+    sx = e.clientX; sy = e.clientY; sid = e.pointerId;
+  });
+  window.addEventListener('pointerup', (e) => {
+    if (sid === null || e.pointerId !== sid) return;
+    sid = null;
+    const dx = e.clientX - sx, dy = e.clientY - sy;
+    const ax = Math.abs(dx), ay = Math.abs(dy);
+    if (Math.max(ax, ay) < 24) return;
+    move(ax > ay ? (dx > 0 ? 'right' : 'left') : (dy > 0 ? 'down' : 'up'));
+  });
+  window.addEventListener('pointercancel', () => { sid = null; });
+
+  document.querySelectorAll('[data-mode]').forEach((b) => b.addEventListener('click', () => {
+    if (mode === b.dataset.mode) return;
+    mode = b.dataset.mode;
+    store.set('b2048.mode', mode);
+    syncControls();
+    newGame();
+  }));
+  document.querySelectorAll('[data-ladder]').forEach((b) => b.addEventListener('click', () => {
+    const n = Number(b.dataset.ladder);
+    if (n === ladderN) return;
+    ladderN = n;
+    store.set('b2048.ladder', String(n));
+    syncControls();
+    newGame();
+  }));
+  undoBtn.addEventListener('click', undo);
+  $('#new').addEventListener('click', newGame);
+
+  // cells
+  const cellsEl = $('#cells');
+  for (let i = 0; i < SIZE * SIZE; i++) {
+    const d = document.createElement('div');
+    d.className = 'cell';
+    cellsEl.appendChild(d);
+  }
+
+  syncControls();
+  newGame();
+})();
+</script>
+<script>
+const STPHShare = {
+  url: "https://safetravelph.org",
+  toast(msg) {
+    let el = document.getElementById("stphShareToast");
+    if (!el) {
+      el = document.createElement("div");
+      el.id = "stphShareToast";
+      el.style.cssText = "position:fixed;left:50%;bottom:22px;transform:translateX(-50%);background:#0B3B96;color:#fff;border:1.5px solid #F8D01E;padding:9px 16px;border-radius:999px;font:700 12px system-ui,sans-serif;z-index:9999;box-shadow:0 8px 24px rgba(0,0,0,0.45);transition:opacity 0.2s;";
+      document.body.appendChild(el);
+    }
+    el.textContent = msg;
+    el.style.opacity = "1";
+    clearTimeout(el._t);
+    el._t = setTimeout(() => { el.style.opacity = "0"; }, 2200);
+  },
+  shareScreenshot(customText) {
+    const text = customText || (typeof window.getShareSummary === "function" ? window.getShareSummary() : "Check out my SafeTravelPH Biyahe Games score! #SafeTravelPH #BiyaheGames");
+    if (window.ParasolShare && typeof window.ParasolShare.shareResultWithScreenshot === "function") {
+      window.ParasolShare.shareResultWithScreenshot(text, this.url);
+    } else if (navigator.share) {
+      navigator.share({ title: "SafeTravelPH Biyahe Games", text: text, url: this.url }).catch(() => {});
+    } else {
+      this.copyLink(text);
+      this.toast("Browser mode: Score & link copied!");
+    }
+  },
+  copyLink(customText) {
+    const text = customText || (typeof window.getShareSummary === "function" ? window.getShareSummary() : "Play SafeTravelPH Biyahe Games!");
+    const payload = `${text}\n${this.url}`;
+    if (window.ParasolShare && typeof window.ParasolShare.copyLink === "function") {
+      window.ParasolShare.copyLink(this.url, text);
+      this.toast("🔗 Link & score copied!");
+      return;
+    }
+    const done = (ok) => this.toast(ok ? "🔗 Link & score copied!" : "Copy failed — screenshot this screen!");
+    if (navigator.clipboard && window.isSecureContext) {
+      navigator.clipboard.writeText(payload).then(() => done(true), () => this._legacyCopy(payload, done));
+    } else {
+      this._legacyCopy(payload, done);
+    }
+  },
+  _legacyCopy(text, done) {
+    try {
+      const ta = document.createElement("textarea");
+      ta.value = text;
+      ta.style.position = "fixed";
+      ta.style.opacity = "0";
+      document.body.appendChild(ta);
+      ta.select();
+      const ok = document.execCommand("copy");
+      ta.remove();
+      done(ok);
+    } catch (e) { done(false); }
+  }
+};
+</script>
+</body>
+</html>

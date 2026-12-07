@@ -1,0 +1,1124 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<meta name="color-scheme" content="dark">
+<title>Sabi ng Commuters — Active Travel & PH Mobility Feud</title>
+<style>
+:root {
+  --stage: #07123a;
+  --stage-2: #0d1f5c;
+  --tile: #1a3a9e;
+  --tile-edge: #2f5ad6;
+  --gold: #f6b722;
+  --gold-deep: #c47f06;
+  --ink: #f4f6ff;
+  --muted: #9fb0e6;
+  --red: #e5322d;
+  --green: #16a34a;
+  --font-display: "Arial Black", "Impact", system-ui, -apple-system, sans-serif;
+  --font-body: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+}
+* { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+html, body { margin: 0; min-height: 100%; }
+body {
+  background: radial-gradient(ellipse at 50% -10%, #23408f 0%, var(--stage-2) 38%, var(--stage) 80%) fixed, var(--stage);
+  color: var(--ink);
+  font-family: var(--font-body);
+  font-size: 18px;
+  padding: max(12px, env(safe-area-inset-top)) max(12px, env(safe-area-inset-right)) max(24px, env(safe-area-inset-bottom)) max(12px, env(safe-area-inset-left));
+  display: flex;
+  justify-content: center;
+}
+
+.wrap {
+  width: 100%;
+  max-width: 440px;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+/* Header & Brand */
+header {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+  text-align: center;
+}
+.top-bar {
+  width: 100%;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 6px;
+}
+.brand {
+  font-family: var(--font-display);
+  font-weight: 900;
+  font-weight: 900;
+  text-transform: uppercase;
+  font-size: clamp(1.2rem, 5.2vw, 1.6rem);
+  line-height: 1.05;
+  color: var(--gold);
+  text-shadow: 0 2px 0 var(--gold-deep);
+  letter-spacing: .01em;
+  text-align: left;
+}
+.brand small {
+  display: block;
+  font-family: var(--font-body);
+  font-size: 0.72rem;
+  font-weight: 700;
+  letter-spacing: 0.12em;
+  color: var(--muted);
+  text-shadow: none;
+  text-transform: uppercase;
+  margin-top: 2px;
+}
+.top-actions {
+  display: flex;
+  gap: 5px;
+  flex-shrink: 0;
+}
+.icon-btn {
+  min-height: 38px;
+  min-width: 38px;
+  padding: 0 9px;
+  border-radius: 10px;
+  border: 2px solid var(--tile-edge);
+  background: rgba(10, 26, 90, 0.85);
+  color: var(--ink);
+  font-family: var(--font-body);
+  font-weight: 700;
+  font-size: 0.9rem;
+  letter-spacing: 0.04em;
+  cursor: pointer;
+}
+.icon-btn:hover { border-color: var(--gold); }
+.icon-btn.gold-btn {
+  background: var(--gold);
+  color: var(--stage);
+  border-color: var(--gold);
+}
+
+/* 1-Player HUD Strip */
+.hud {
+  width: 100%;
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 8px;
+}
+.hud-box {
+  background: rgba(10, 26, 90, 0.72);
+  border: 2px solid var(--tile-edge);
+  border-radius: 12px;
+  padding: 6px 8px;
+  text-align: center;
+}
+.hud-box small {
+  display: block;
+  font-size: 0.72rem;
+  font-weight: 700;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: var(--muted);
+}
+.hud-box b {
+  font-family: var(--font-display);
+  font-weight: 900;
+  font-size: 1.25rem;
+  color: var(--gold);
+  line-height: 1.15;
+  font-variant-numeric: tabular-nums;
+}
+
+/* Question Banner */
+.question-card {
+  width: 100%;
+  background: rgba(5, 13, 46, 0.75);
+  border: 2px solid var(--tile-edge);
+  border-radius: 14px;
+  padding: 10px 12px;
+  text-align: center;
+}
+.q-meta {
+  font-size: 0.78rem;
+  font-weight: 700;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--gold);
+  margin-bottom: 3px;
+}
+.question {
+  font-family: var(--font-body);
+  font-weight: 800;
+  font-size: clamp(1.22rem, 4.8vw, 1.5rem);
+  text-transform: uppercase;
+  letter-spacing: .02em;
+  line-height: 1.15;
+  margin: 0;
+  color: #ffffff;
+}
+
+/* Stage-Lit Gold Board */
+.board {
+  background: linear-gradient(180deg, #0a1850, #050d2e);
+  border: 3.5px solid var(--gold);
+  border-radius: 20px;
+  padding: 12px;
+  box-shadow: 0 0 0 3px var(--gold-deep), 0 16px 40px rgba(0,0,0,.55), inset 0 0 30px rgba(47,90,214,.28);
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+.board-top {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px;
+}
+.bank {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.bank-label {
+  font-weight: 700;
+  letter-spacing: .1em;
+  text-transform: uppercase;
+  color: var(--muted);
+  font-size: 0.85rem;
+}
+.bank-num {
+  font-family: var(--font-display);
+  font-weight: 900;
+  font-size: 1.55rem;
+  min-width: 3ch;
+  text-align: center;
+  background: #020821;
+  border: 2.5px solid var(--tile-edge);
+  border-radius: 10px;
+  padding: 2px 10px;
+  color: var(--gold);
+  font-variant-numeric: tabular-nums;
+}
+.strikes {
+  display: flex;
+  gap: 6px;
+}
+.strike-slot {
+  font-family: var(--font-display);
+  font-weight: 900;
+  font-size: 1.25rem;
+  width: 34px;
+  height: 34px;
+  display: grid;
+  place-items: center;
+  border: 2px solid var(--tile-edge);
+  border-radius: 8px;
+  background: rgba(2, 8, 33, 0.75);
+  color: rgba(159, 176, 230, 0.25);
+}
+.strike-slot.hit {
+  color: var(--red);
+  border-color: var(--red);
+  background: rgba(229, 50, 45, 0.16);
+}
+
+/* Single-Column Mobile Flip Tiles */
+.tiles {
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+}
+.tile {
+  perspective: 900px;
+  height: 50px;
+  width: 100%;
+  border: 0;
+  padding: 0;
+  background: none;
+  text-align: left;
+  font: inherit;
+  color: inherit;
+}
+.flip {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  transform-style: preserve-3d;
+  transition: transform .55s cubic-bezier(.3,1.3,.5,1);
+}
+.tile.open .flip { transform: rotateX(180deg); }
+.face {
+  position: absolute;
+  inset: 0;
+  backface-visibility: hidden;
+  border-radius: 10px;
+  display: flex;
+  align-items: center;
+}
+.front {
+  justify-content: space-between;
+  padding: 0 14px;
+  background: linear-gradient(180deg, var(--tile-edge), var(--tile) 55%, #12297a);
+  border: 2px solid #4b74ea;
+  box-shadow: inset 0 2px 0 rgba(255,255,255,.2);
+}
+.num {
+  font-family: var(--font-display);
+  font-weight: 900;
+  font-size: 1.15rem;
+  width: 34px;
+  height: 34px;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  background: #0a1a5a;
+  border: 2px solid var(--gold);
+  color: var(--ink);
+}
+.front-bars {
+  display: flex;
+  gap: 4px;
+  opacity: 0.35;
+}
+.front-bars span {
+  width: 18px;
+  height: 4px;
+  border-radius: 2px;
+  background: var(--gold);
+}
+.back {
+  transform: rotateX(180deg);
+  background: linear-gradient(180deg, #2b4fc0, #1a3592);
+  border: 2px solid var(--gold);
+  overflow: hidden;
+}
+.back.missed {
+  background: linear-gradient(180deg, #2a3356, #181f38);
+  border-color: #64748b;
+}
+.answer {
+  flex: 1;
+  min-width: 0;
+  padding: 0 12px;
+  font-weight: 700;
+  font-size: 1.08rem;
+  text-transform: uppercase;
+  letter-spacing: .02em;
+  line-height: 1.1;
+}
+.pts {
+  align-self: stretch;
+  display: grid;
+  place-items: center;
+  min-width: 54px;
+  font-family: var(--font-display);
+  font-weight: 900;
+  font-size: 1.25rem;
+  background: #0a1a5a;
+  border-left: 2px solid var(--gold);
+  color: var(--gold);
+  font-variant-numeric: tabular-nums;
+}
+.back.missed .pts {
+  border-left-color: #64748b;
+  color: #94a3b8;
+}
+
+/* 1-Player Guess Controls (Type or Pick Mode) */
+.guess-panel {
+  background: rgba(10, 26, 90, 0.72);
+  border: 2px solid var(--tile-edge);
+  border-radius: 16px;
+  padding: 10px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.mode-switch {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 6px;
+}
+.mode-tabs {
+  display: inline-flex;
+  background: #050d2e;
+  border: 1.5px solid var(--tile-edge);
+  border-radius: 999px;
+  padding: 2px;
+}
+.mode-tabs button {
+  font-family: var(--font-body);
+  font-weight: 700;
+  font-size: 0.85rem;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  border: 0;
+  background: transparent;
+  color: var(--muted);
+  padding: 4px 12px;
+  border-radius: 999px;
+  cursor: pointer;
+}
+.mode-tabs button[aria-pressed="true"] {
+  background: var(--gold);
+  color: var(--stage);
+}
+.type-form {
+  display: flex;
+  gap: 8px;
+}
+.type-form input {
+  flex: 1;
+  min-width: 0;
+  min-height: 44px;
+  background: #020821;
+  border: 2px solid var(--tile-edge);
+  border-radius: 10px;
+  padding: 0 12px;
+  color: #ffffff;
+  font-family: var(--font-body);
+  font-size: 1.15rem;
+  font-weight: 700;
+  letter-spacing: 0.03em;
+}
+.type-form input:focus {
+  outline: none;
+  border-color: var(--gold);
+}
+.submit-btn {
+  min-height: 44px;
+  padding: 0 16px;
+  border-radius: 10px;
+  border: 0;
+  background: var(--gold);
+  color: var(--stage);
+  font-family: var(--font-display);
+  font-weight: 900;
+  font-size: 0.95rem;
+  cursor: pointer;
+}
+.submit-btn:disabled, .type-form input:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+
+/* Pick Mode 3-Option Chips */
+.pick-grid {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+.pick-btn {
+  min-height: 44px;
+  width: 100%;
+  background: #0d1f5c;
+  border: 2px solid var(--tile-edge);
+  border-radius: 10px;
+  padding: 8px 12px;
+  color: var(--ink);
+  font-family: var(--font-body);
+  font-weight: 700;
+  font-size: 1.05rem;
+  text-transform: uppercase;
+  letter-spacing: 0.03em;
+  text-align: left;
+  cursor: pointer;
+}
+.pick-btn:hover:not(:disabled) { border-color: var(--gold); }
+.pick-btn:disabled { opacity: 0.4; cursor: not-allowed; }
+
+.foot-actions {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+}
+.btn {
+  min-height: 44px;
+  font-family: var(--font-body);
+  font-weight: 800;
+  font-size: 0.98rem;
+  letter-spacing: .06em;
+  text-transform: uppercase;
+  border-radius: 11px;
+  cursor: pointer;
+  border: 2px solid var(--tile-edge);
+  background: var(--stage-2);
+  color: var(--ink);
+}
+.btn.gold {
+  background: var(--gold);
+  color: var(--stage);
+  border-color: var(--gold);
+}
+.btn:disabled { opacity: .45; cursor: not-allowed; }
+
+/* Big Strike Overlay */
+.overlay {
+  position: fixed;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  pointer-events: none;
+  z-index: 40;
+}
+.overlay .xs { display: flex; gap: 10px; }
+.overlay .x {
+  font-family: var(--font-display);
+  font-weight: 900;
+  color: var(--red);
+  font-size: min(30vw, 150px);
+  line-height: 1;
+  text-shadow: 0 0 28px rgba(229,50,45,.85), 0 6px 0 #7a0f0c;
+  animation: pop .9s ease-out forwards;
+}
+@keyframes pop {
+  0% { transform: scale(.3); opacity: 0; }
+  18% { transform: scale(1.1); opacity: 1; }
+  70% { opacity: 1; }
+  100% { transform: scale(1); opacity: 0; }
+}
+
+.toast {
+  position: fixed;
+  left: 50%;
+  bottom: calc(18px + env(safe-area-inset-bottom, 0px));
+  transform: translateX(-50%);
+  background: var(--gold);
+  color: var(--stage);
+  font-weight: 800;
+  font-size: 0.95rem;
+  letter-spacing: .04em;
+  text-transform: uppercase;
+  padding: 9px 16px;
+  border-radius: 999px;
+  z-index: 45;
+  box-shadow: 0 8px 24px rgba(0,0,0,.5);
+  white-space: nowrap;
+}
+
+/* Instructions Modal */
+.modal {
+  position: fixed;
+  inset: 0;
+  background: rgba(5, 13, 46, 0.94);
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  padding: 16px;
+  z-index: 50;
+}
+.modal[hidden] { display: none; }
+.modal-card {
+  width: 100%;
+  max-width: 400px;
+  background: linear-gradient(180deg, #0d1f5c, #07123a);
+  border: 3px solid var(--gold);
+  border-radius: 20px;
+  padding: 20px;
+  text-align: center;
+  box-shadow: 0 20px 50px rgba(0,0,0,0.7);
+}
+.modal-card h2 {
+  font-family: var(--font-display);
+  font-weight: 900;
+  color: var(--gold);
+  font-size: 1.45rem;
+  margin: 4px 0 8px;
+}
+.modal-card ul {
+  text-align: left;
+  font-size: 1.02rem;
+  line-height: 1.4;
+  color: var(--ink);
+  padding-left: 18px;
+  margin: 10px 0 16px;
+}
+.modal-card li { margin-bottom: 6px; }
+
+@media (prefers-reduced-motion: reduce) {
+  .flip { transition: none; }
+  .overlay .x { animation-duration: 1.2s; }
+}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <div class="top-bar">
+      <div class="brand">
+        Sabi ng Commuters
+        <small id="subBrand">1-Player PH Mobility Feud</small>
+      </div>
+      <div class="top-actions">
+        <button class="icon-btn" type="button" id="langBtn">FIL/EN</button>
+        <button class="icon-btn" type="button" id="soundBtn" aria-pressed="true" title="Sound">🔊</button>
+        <button class="icon-btn" type="button" id="helpBtn" title="How to Play">❓</button>
+      </div>
+    </div>
+
+    <div class="hud" style="grid-template-columns:repeat(4,1fr);">
+      <div class="hud-box"><small id="lblTotal">Score</small><b id="totalScore">0</b></div>
+      <div class="hud-box"><small id="lblBest">Best</small><b id="bestScore">0</b></div>
+      <div class="hud-box"><small id="lblBoards">Boards</small><b id="boardsCleared">0</b></div>
+      <div class="hud-box"><small id="lblStreak">Streak</small><b id="streak">0 🔥</b></div>
+    </div>
+
+    <div class="question-card">
+      <div class="q-meta" id="qMeta">SURVEY TOPIC · TOP 6 ANSWERS</div>
+      <h1 class="question" id="question">Loading topic...</h1>
+    </div>
+  </header>
+
+  <section class="board" aria-label="Answer board">
+    <div class="board-top">
+      <div class="bank">
+        <span class="bank-label" id="lblBank">Board Pts</span>
+        <span class="bank-num" id="bank">0</span>
+      </div>
+      <div class="strikes" id="strikes" aria-label="Strikes"></div>
+    </div>
+    <div class="tiles" id="tiles"></div>
+  </section>
+
+  <section class="guess-panel">
+    <div class="mode-switch">
+      <span style="font-size:0.85rem;font-weight:700;color:var(--muted);text-transform:uppercase;letter-spacing:0.06em;" id="lblMode">Input Mode:</span>
+      <div class="mode-tabs" role="group" aria-label="Input mode">
+        <button type="button" id="modeType" aria-pressed="true">⌨️ Type</button>
+        <button type="button" id="modePick" aria-pressed="false">👆 Pick</button>
+      </div>
+    </div>
+
+    <form class="type-form" id="typeForm">
+      <input type="text" id="guessInput" placeholder="Type a commuter answer..." autocomplete="off" enterkeyhint="go">
+      <button type="submit" class="submit-btn" id="guessBtn">GUESS</button>
+    </form>
+
+    <div class="pick-grid" id="pickGrid" hidden></div>
+
+    <div class="foot-actions">
+      <button class="btn" type="button" id="revealBtn">👀 Give Up / Reveal</button>
+      <button class="btn gold" type="button" id="randomBtn">🎲 Random Topic</button>
+    </div>
+    <div class="foot-actions">
+      <button class="btn" type="button" id="shareShotBtn">📤 Share Screenshot</button>
+      <button class="btn" type="button" id="copyLinkBtn">🔗 Copy Link</button>
+    </div>
+  </section>
+</div>
+
+<!-- Big Strike Overlay -->
+<div class="overlay" id="overlay" hidden><div class="xs" id="overlayXs"></div></div>
+<div class="toast" id="toast" hidden></div>
+
+<!-- Pre-Game Instructions Modal -->
+<div class="modal" id="helpModal">
+  <div class="modal-card">
+    <div style="font-size:2.4rem;">🚌🎤</div>
+    <h2 id="helpTitle">Sabi ng Commuters</h2>
+    <p style="margin:0;color:var(--muted);font-size:0.95rem;" id="helpSub">1-Player Philippine Transit Survey Game</p>
+    <ul id="helpList">
+      <li><b>100 Commuters Surveyed:</b> Guess the top answers on the board before getting <b>3 Strikes (✕✕✕)</b>.</li>
+      <li><b>Type or Pick:</b> Type your answer in English or Filipino, or switch to <b>👆 Pick</b> mode for easy one-thumb play on a bumpy ride.</li>
+      <li><b>Randomize Anytime:</b> Clear the board to bank bonus points and tap <b>🎲 Random Topic</b> for a new survey question!</li>
+    </ul>
+    <button class="btn gold" style="width:100%;" type="button" id="startPlayBtn">▶ Play Now</button>
+  </div>
+</div>
+
+<script>
+(() => {
+  'use strict';
+
+  // 10 Curated Philippine Mobility & Active Travel Survey Topics (100 pts per board)
+  const TOPICS = [
+    {
+      id: "active_benefits",
+      q: { en: "Name a benefit of cycling or walking", fil: "Magbigay ng benepisyo ng pagbibisikleta o paglalakad" },
+      answers: [
+        { label: "Better physical health / fitness", pts: 28, keys: ["health", "healthy", "fitness", "exercise", "ehersisyo", "kalusugan", "lakas", "cardio"] },
+        { label: "Saves money / no fare", pts: 18, keys: ["money", "save", "tipid", "libre", "pamasahe", "fare", "gastos", "cheap", "free"] },
+        { label: "Cleaner air / less pollution", pts: 14, keys: ["air", "pollution", "usok", "hangin", "clean", "smog", "emission", "emissions"] },
+        { label: "Less stress / better mood", pts: 11, keys: ["stress", "mood", "happy", "relax", "mental", "saya", "calm"] },
+        { label: "Weight loss", pts: 9, keys: ["weight", "slim", "payat", "diet", "burn", "fat", "taba"] },
+        { label: "Skip traffic & parking", pts: 8, keys: ["traffic", "trapik", "parking", "bilis", "fast", "shortcut", "singit"] },
+        { label: "Fights climate change", pts: 7, keys: ["climate", "earth", "planet", "carbon", "green", "kalikasan", "environment"] },
+        { label: "Meet neighbours / community", pts: 5, keys: ["neighbor", "neighbour", "community", "kapitbahay", "friends", "kaibigan", "social"] }
+      ],
+      decoys: ["Free car wash", "Faster plane boarding", "Extra overtime pay", "Free tollway pass"]
+    },
+    {
+      id: "active_barriers",
+      q: { en: "Name a barrier to cycling or walking", fil: "Ano ang hadlang sa pagbibisikleta o paglalakad?" },
+      answers: [
+        { label: "Unsafe roads / speeding traffic", pts: 34, keys: ["unsafe", "danger", "delikado", "traffic", "cars", "kotse", "truck", "aksidente", "accident", "takot"] },
+        { label: "No bike lanes or sidewalks", pts: 22, keys: ["bike lane", "sidewalk", "bangketa", "lane", "path", "obstruction", "harang", "nakaparada", "parked"] },
+        { label: "Weather (heat, rain, floods)", pts: 16, keys: ["weather", "heat", "init", "rain", "ulan", "baha", "flood", "araw", "sun"] },
+        { label: "Too far to go", pts: 12, keys: ["far", "malayo", "distance", "layo", "pagod", "tired"] },
+        { label: "Takes too long", pts: 9, keys: ["long", "slow", "matagal", "bagal", "oras", "time", "late"] },
+        { label: "Sweaty / no showers at work", pts: 7, keys: ["sweat", "pawis", "shower", "ligo", "init", "hulas", "fresh"] }
+      ],
+      decoys: ["Too many bike racks", "Free helmet rules", "Subway ticket price", "Too many shade trees"]
+    },
+    {
+      id: "jeepney_phrases",
+      q: { en: "Something every commuter says inside a jeepney", fil: "Laging sinasabi ng pasahero sa loob ng jeep" },
+      answers: [
+        { label: "Bayad po! / Paabot po!", pts: 35, keys: ["bayad", "paabot", "abot", "fare", "pakiabot"] },
+        { label: "Para po! / Sa tabi lang!", pts: 28, keys: ["para", "tabi", "stop", "baba", "bababa"] },
+        { label: "Estudyante / Senior / PWD po", pts: 15, keys: ["estudyante", "student", "senior", "pwd", "discount", "bawas"] },
+        { label: "Usog po nang konti / Kasya pa!", pts: 12, keys: ["usog", "kasya", "siksik", "move", "space", "upo"] },
+        { label: "Sukli ko po, Manong!", pts: 10, keys: ["sukli", "change", "barya", "kulang"] }
+      ],
+      decoys: ["Fasten seatbelt please", "Boarding gate 4", "Room service please", "valet parking ticket"]
+    },
+    {
+      id: "edsa_struggles",
+      q: { en: "Top commuter struggles during Metro Manila rush hour", fil: "Pinakamatinding pagsubok sa rush hour sa Metro Manila" },
+      answers: [
+        { label: "Long queues at MRT / Bus Carousel", pts: 30, keys: ["pila", "queue", "line", "mrt", "lrt", "carousel", "station", "habang pila"] },
+        { label: "Heavy gridlock / bumper-to-bumper", pts: 26, keys: ["traffic", "trapik", "gridlock", "jam", "usad pagong", "slow"] },
+        { label: "Hard to get a ride / full PUVs", pts: 18, keys: ["puno", "full", "hirap sumakay", "walang masakyan", "no ride", "agawan"] },
+        { label: "Rain & flooded streets", pts: 14, keys: ["ulan", "rain", "baha", "flood", "stranded", "basang"] },
+        { label: "Surge fares / expensive TNVS", pts: 12, keys: ["mahal", "surge", "grab", "tnvs", "expensive", "pamasahe", "presyo"] }
+      ],
+      decoys: ["Empty highways", "Too many free buses", "Cold snowstorms", "Free airport lounge"]
+    },
+    {
+      id: "commuter_bag",
+      q: { en: "Something always inside a Filipino commuter's bag", fil: "Laging nasa bag ng Pilipinong commuter" },
+      answers: [
+        { label: "Umbrella (Payong)", pts: 32, keys: ["umbrella", "payong", "rain", "init"] },
+        { label: "Coin purse / Barya & Beep card", pts: 24, keys: ["coin", "barya", "wallet", "pitaka", "beep", "card", "pera", "money"] },
+        { label: "Phone & Powerbank / Earphones", pts: 18, keys: ["phone", "cellphone", "powerbank", "charger", "earphone", "headset"] },
+        { label: "Alcohol / Tissue / Wet wipes", pts: 14, keys: ["alcohol", "tissue", "wipes", "sanitizer", "panyo", "handkerchief"] },
+        { label: "Mini fan / Pamaypay & Water", pts: 12, keys: ["fan", "pamaypay", "jisulife", "tubig", "water", "tumbler"] }
+      ],
+      decoys: ["Bowling ball", "Rice cooker", "Surfboard", "Car battery"]
+    },
+    {
+      id: "bus_reasons",
+      q: { en: "Why people choose Public Transport over driving a car", fil: "Bakit mas pinipili ang Public Transport kaysa magkotse?" },
+      answers: [
+        { label: "Cheaper than gas, toll & parking", pts: 34, keys: ["cheap", "mura", "tipid", "gas", "gasolina", "toll", "parking", "save", "gastos"] },
+        { label: "Can sleep, rest, or scroll phone", pts: 24, keys: ["sleep", "tulog", "rest", "pahinga", "phone", "scroll", "read", "relax"] },
+        { label: "Dedicated bus lane / train avoids traffic", pts: 19, keys: ["bus lane", "carousel", "train", "mrt", "lrt", "bilis", "fast", "no traffic"] },
+        { label: "No driving stress / road rage", pts: 13, keys: ["stress", "drive", "driving", "pagod", "maneho", "road rage"] },
+        { label: "Lower carbon footprint / eco-friendly", pts: 10, keys: ["carbon", "climate", "eco", "green", "air", "kalikasan", "pollution"] }
+      ],
+      decoys: ["Free buffet onboard", "Private helicopter pad", "Speeding tickets", "Car wash service"]
+    }
+  ];
+
+  const I18N = {
+    en: {
+      sub: "1-Player PH Mobility Feud",
+      total: "Total Score",
+      boards: "Boards",
+      streak: "Streak",
+      bank: "Board Pts",
+      mode: "Input:",
+      typeTab: "⌨️ Type",
+      pickTab: "👆 Pick",
+      placeholder: "Type a commuter answer...",
+      guess: "GUESS",
+      reveal: "👀 Reveal All",
+      next: "🎲 Random Topic",
+      meta: (n) => `SURVEY OF 100 COMMUTERS · TOP ${n} ANSWERS`,
+      already: "Already on the board!",
+      cleared: (bonus) => `🎉 Board Cleared! +${bonus} Clear Bonus!`,
+      outOfStrikes: "3 Strikes! Revealing remaining answers..."
+    },
+    fil: {
+      sub: "1-Player PH Mobility Feud",
+      total: "Kabuuang Puntos",
+      boards: "Natapos",
+      streak: "Streak",
+      bank: "Puntos",
+      mode: "Paraan:",
+      typeTab: "⌨️ I-type",
+      pickTab: "👆 Piliin",
+      placeholder: "I-type ang sagot ng commuter...",
+      guess: "HULAAN",
+      reveal: "👀 Ipakita Lahat",
+      next: "🎲 Bagong Topic",
+      meta: (n) => `SURVEY SA 100 COMMUTERS · TOP ${n} SAGOT`,
+      already: "Nasa board na 'yan!",
+      cleared: (bonus) => `🎉 Kumpleto! +${bonus} Clear Bonus!`,
+      outOfStrikes: "3 Strikes! Tingnan ang natitirang sagot..."
+    }
+  };
+
+  
+const STPHBest = {
+  get(key) {
+    try {
+      const v = parseFloat(localStorage.getItem('stph.best.' + key));
+      return Number.isFinite(v) ? v : 0;
+    } catch (e) { return 0; }
+  },
+  update(key, val) {
+    const num = Number(val) || 0;
+    const prev = this.get(key);
+    if (num > prev) {
+      try { localStorage.setItem('stph.best.' + key, String(num)); } catch (e) {}
+      return num;
+    }
+    return prev;
+  }
+};
+
+  let lang = "en";
+  let inputMode = "type"; // "type" | "pick"
+  let soundOn = true;
+  let deck = [];
+  let topic = null;
+  let open = [];
+  let missed = [];
+  let strikes = 0;
+  let bank = 0;
+  let totalScore = 0;
+  let boardsCleared = 0;
+  let streak = 0;
+  let boardDone = false;
+
+  const $ = id => document.getElementById(id);
+
+  // Web Audio API stage sounds (from reference feud board)
+  let ac;
+  function tone(freqs, dur, type = "sine", gap = 0) {
+    if (!soundOn) return;
+    try {
+      ac = ac || new (window.AudioContext || window.webkitAudioContext)();
+      freqs.forEach((f, i) => {
+        const o = ac.createOscillator(), g = ac.createGain();
+        const t = ac.currentTime + i * gap;
+        o.type = type; o.frequency.value = f;
+        g.gain.setValueAtTime(0.0001, t);
+        g.gain.exponentialRampToValueAtTime(0.22, t + 0.02);
+        g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+        o.connect(g).connect(ac.destination);
+        o.start(t); o.stop(t + dur + 0.05);
+      });
+    } catch (e) {}
+  }
+  const ding = () => tone([880, 1320], 0.45, "triangle", 0.11);
+  const buzz = () => tone([115, 106], 0.65, "sawtooth", 0);
+  const fanfare = () => tone([523, 659, 784, 1047], 0.35, "triangle", 0.11);
+
+  function toast(msg) {
+    const el = $("toast");
+    el.textContent = msg;
+    el.hidden = false;
+    clearTimeout(toast.t);
+    toast.t = setTimeout(() => { el.hidden = true; }, 2200);
+  }
+
+  function nextRandomTopic() {
+    if (deck.length === 0) {
+      deck = TOPICS.map((_, i) => i);
+      for (let i = deck.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+        [deck[i], deck[j]] = [deck[j], deck[i]];
+      }
+      // Avoid immediate repeat across reshuffles
+      if (topic && TOPICS[deck[deck.length - 1]].id === topic.id && deck.length > 1) {
+        [deck[0], deck[deck.length - 1]] = [deck[deck.length - 1], deck[0]];
+      }
+    }
+    topic = TOPICS[deck.pop()];
+    open = topic.answers.map(() => false);
+    missed = topic.answers.map(() => false);
+    strikes = 0;
+    bank = 0;
+    boardDone = false;
+    $("guessInput").value = "";
+    render();
+  }
+
+  function matchAnswer(raw) {
+    const clean = raw.toLowerCase().trim().replace(/[^a-z0-9\s]/g, "");
+    if (!clean) return -1;
+    const words = clean.split(/\s+/);
+
+    for (let i = 0; i < topic.answers.length; i++) {
+      const ans = topic.answers[i];
+      const labelClean = ans.label.toLowerCase().replace(/[^a-z0-9\s]/g, "");
+      if (labelClean.includes(clean) && clean.length >= 3) return i;
+      for (const kw of ans.keys) {
+        if (clean.includes(kw) || words.includes(kw)) return i;
+      }
+    }
+    return -1;
+  }
+
+  function handleGuessText(raw) {
+    if (boardDone) return;
+    const idx = matchAnswer(raw);
+    if (idx === -1) {
+      triggerStrike();
+      return;
+    }
+    if (open[idx]) {
+      toast(I18N[lang].already);
+      return;
+    }
+    revealTile(idx, false);
+  }
+
+  function revealTile(idx, asMissed) {
+    if (open[idx]) return;
+    open[idx] = true;
+    missed[idx] = asMissed;
+    if (!asMissed) {
+      const pts = topic.answers[idx].pts;
+      bank += pts;
+      totalScore += pts;
+      ding();
+      if (open.every(Boolean)) {
+        boardDone = true;
+        boardsCleared++;
+        streak++;
+        const bonus = 25;
+        totalScore += bonus;
+        setTimeout(() => {
+          fanfare();
+          toast(I18N[lang].cleared(bonus));
+          render();
+        }, 420);
+      }
+    }
+    render();
+  }
+
+  function triggerStrike() {
+    if (boardDone || strikes >= 3) return;
+    strikes++;
+    buzz();
+
+    const ov = $("overlay");
+    $("overlayXs").innerHTML = Array.from({ length: strikes }, () => `<span class="x">✕</span>`).join("");
+    ov.hidden = false;
+    clearTimeout(triggerStrike.t);
+    triggerStrike.t = setTimeout(() => { ov.hidden = true; }, 950);
+
+    if (strikes >= 3) {
+      boardDone = true;
+      streak = 0;
+      toast(I18N[lang].outOfStrikes);
+      setTimeout(() => {
+        topic.answers.forEach((_, i) => {
+          if (!open[i]) revealTile(i, true);
+        });
+      }, 650);
+    }
+    render();
+  }
+
+  function revealRemaining() {
+    if (boardDone) return;
+    boardDone = true;
+    streak = 0;
+    topic.answers.forEach((_, i) => {
+      if (!open[i]) revealTile(i, true);
+    });
+    render();
+  }
+
+  function buildPickOptions() {
+    const grid = $("pickGrid");
+    if (inputMode !== "pick") {
+      grid.hidden = true;
+      $("typeForm").hidden = false;
+      return;
+    }
+    $("typeForm").hidden = true;
+    grid.hidden = false;
+
+    const closedIndices = topic.answers.map((_, i) => i).filter(i => !open[i]);
+    if (boardDone || closedIndices.length === 0) {
+      grid.innerHTML = "";
+      return;
+    }
+    const targetIdx = closedIndices[0];
+    const targetText = topic.answers[targetIdx].label;
+    const pool = [...topic.decoys].sort(() => Math.random() - 0.5).slice(0, 2);
+    const choices = [
+      { text: targetText, isCorrect: true, idx: targetIdx },
+      { text: pool[0], isCorrect: false },
+      { text: pool[1], isCorrect: false }
+    ].sort(() => Math.random() - 0.5);
+
+    grid.innerHTML = choices.map((c, k) =>
+      `<button type="button" class="pick-btn" data-correct="${c.isCorrect}" data-idx="${c.idx ?? -1}">${String.fromCharCode(65 + k)}. ${c.text}</button>`
+    ).join("");
+  }
+
+  function render() {
+    const t = I18N[lang];
+    $("subBrand").textContent = t.sub;
+    $("lblTotal").textContent = t.total;
+    $("lblBoards").textContent = t.boards;
+    $("lblStreak").textContent = t.streak;
+    $("lblBank").textContent = t.bank;
+    $("lblMode").textContent = t.mode;
+    $("modeType").textContent = t.typeTab;
+    $("modePick").textContent = t.pickTab;
+    $("guessInput").placeholder = t.placeholder;
+    $("guessBtn").textContent = t.guess;
+    $("revealBtn").textContent = t.reveal;
+    $("randomBtn").textContent = t.next;
+
+    const bestSabi = STPHBest.update("sabi_ng_commuters", totalScore);
+    $("totalScore").textContent = totalScore;
+    $("bestScore").textContent = bestSabi;
+    $("boardsCleared").textContent = boardsCleared;
+    $("streak").textContent = `${streak} 🔥`;
+    $("bank").textContent = bank;
+
+    $("qMeta").textContent = t.meta(topic.answers.length);
+    $("question").textContent = topic.q[lang];
+
+    // 3 Strike slots
+    $("strikes").innerHTML = [0, 1, 2].map(i =>
+      `<span class="strike-slot ${i < strikes ? "hit" : ""}">✕</span>`
+    ).join("");
+
+    // Flip Tiles
+    $("tiles").innerHTML = topic.answers.map((a, i) => `
+      <div class="tile ${open[i] ? "open" : ""}" aria-label="${open[i] ? `${a.label}, ${a.pts} points` : `Hidden answer ${i + 1}`}">
+        <div class="flip">
+          <div class="face front">
+            <span class="num">${i + 1}</span>
+            <div class="front-bars"><span></span><span></span><span></span></div>
+          </div>
+          <div class="face back ${missed[i] ? "missed" : ""}">
+            <span class="answer">${a.label}</span>
+            <span class="pts">${a.pts}</span>
+          </div>
+        </div>
+      </div>
+    `).join("");
+
+    $("modeType").setAttribute("aria-pressed", inputMode === "type");
+    $("modePick").setAttribute("aria-pressed", inputMode === "pick");
+    $("guessInput").disabled = boardDone;
+    $("guessBtn").disabled = boardDone;
+    $("revealBtn").disabled = boardDone;
+
+    buildPickOptions();
+  }
+
+  // Events
+  $("typeForm").addEventListener("submit", e => {
+    e.preventDefault();
+    const val = $("guessInput").value;
+    $("guessInput").value = "";
+    handleGuessText(val);
+  });
+
+  $("pickGrid").addEventListener("click", e => {
+    const btn = e.target.closest(".pick-btn");
+    if (!btn || boardDone) return;
+    if (btn.dataset.correct === "true") {
+      revealTile(Number(btn.dataset.idx), false);
+    } else {
+      btn.disabled = true;
+      triggerStrike();
+    }
+  });
+
+  $("modeType").onclick = () => { inputMode = "type"; render(); };
+  $("modePick").onclick = () => { inputMode = "pick"; render(); };
+  $("revealBtn").onclick = revealRemaining;
+  $("randomBtn").onclick = nextRandomTopic;
+  window.getShareSummary = function() {
+    return `🎤 Sabi ng Commuters (STPH Parasol): Scored ${totalScore} pts (${boardsCleared} boards cleared) on "${topic.q.en}"! #SafeTravelPH #BiyaheGames`;
+  };
+  $("shareShotBtn").onclick = () => STPHShare.shareScreenshot();
+  $("copyLinkBtn").onclick = () => STPHShare.copyLink();
+
+  $("langBtn").onclick = () => {
+    lang = lang === "en" ? "fil" : "en";
+    render();
+  };
+  $("soundBtn").onclick = e => {
+    soundOn = !soundOn;
+    e.currentTarget.setAttribute("aria-pressed", soundOn);
+    e.currentTarget.textContent = soundOn ? "🔊" : "🔇";
+  };
+  $("helpBtn").onclick = () => { $("helpModal").hidden = false; };
+  $("startPlayBtn").onclick = () => {
+    $("helpModal").hidden = true;
+    if (inputMode === "type") $("guessInput").focus();
+  };
+
+  nextRandomTopic();
+})();
+</script>
+<script>
+const STPHShare = {
+  url: "https://safetravelph.org",
+  toast(msg) {
+    let el = document.getElementById("stphShareToast");
+    if (!el) {
+      el = document.createElement("div");
+      el.id = "stphShareToast";
+      el.style.cssText = "position:fixed;left:50%;bottom:22px;transform:translateX(-50%);background:#0B3B96;color:#fff;border:1.5px solid #F8D01E;padding:9px 16px;border-radius:999px;font:700 12px system-ui,sans-serif;z-index:9999;box-shadow:0 8px 24px rgba(0,0,0,0.45);transition:opacity 0.2s;";
+      document.body.appendChild(el);
+    }
+    el.textContent = msg;
+    el.style.opacity = "1";
+    clearTimeout(el._t);
+    el._t = setTimeout(() => { el.style.opacity = "0"; }, 2200);
+  },
+  shareScreenshot(customText) {
+    const text = customText || (typeof window.getShareSummary === "function" ? window.getShareSummary() : "Check out my SafeTravelPH Biyahe Games score! #SafeTravelPH #BiyaheGames");
+    if (window.ParasolShare && typeof window.ParasolShare.shareResultWithScreenshot === "function") {
+      window.ParasolShare.shareResultWithScreenshot(text, this.url);
+    } else if (navigator.share) {
+      navigator.share({ title: "SafeTravelPH Biyahe Games", text: text, url: this.url }).catch(() => {});
+    } else {
+      this.copyLink(text);
+      this.toast("Browser mode: Score & link copied!");
+    }
+  },
+  copyLink(customText) {
+    const text = customText || (typeof window.getShareSummary === "function" ? window.getShareSummary() : "Play SafeTravelPH Biyahe Games!");
+    const payload = `${text}\n${this.url}`;
+    if (window.ParasolShare && typeof window.ParasolShare.copyLink === "function") {
+      window.ParasolShare.copyLink(this.url, text);
+      this.toast("🔗 Link & score copied!");
+      return;
+    }
+    const done = (ok) => this.toast(ok ? "🔗 Link & score copied!" : "Copy failed — screenshot this screen!");
+    if (navigator.clipboard && window.isSecureContext) {
+      navigator.clipboard.writeText(payload).then(() => done(true), () => this._legacyCopy(payload, done));
+    } else {
+      this._legacyCopy(payload, done);
+    }
+  },
+  _legacyCopy(text, done) {
+    try {
+      const ta = document.createElement("textarea");
+      ta.value = text;
+      ta.style.position = "fixed";
+      ta.style.opacity = "0";
+      document.body.appendChild(ta);
+      ta.select();
+      const ok = document.execCommand("copy");
+      ta.remove();
+      done(ok);
+    } catch (e) { done(false); }
+  }
+};
+</script>
+</body>
+</html>
