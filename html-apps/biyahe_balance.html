@@ -1,0 +1,1014 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>Biyahe Balance — STPH Parasol Mini-Game</title>
+<style>
+  :root {
+    --bg: #0f172a;
+    --card: #1e293b;
+    --text: #f8fafc;
+    --muted: #94a3b8;
+    --accent: #10b981;
+    --danger: #ef4444;
+    --warn: #f59e0b;
+    --blue: #3b82f6;
+  }
+  * { box-sizing: border-box; user-select: none; -webkit-tap-highlight-color: transparent; }
+  body {
+    margin: 0; font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+    background: var(--bg); color: var(--text);
+    display: flex; justify-content: center; align-items: center; min-height: 100vh;
+    overflow: hidden;
+  }
+  #app {
+    width: 100%; max-width: 430px; height: 100vh; max-height: 800px;
+    background: #111827; border: 1px solid #1f2937; border-radius: 20px;
+    display: flex; flex-direction: column; padding: 14px; position: relative;
+    box-shadow: 0 20px 50px rgba(0,0,0,0.6);
+  }
+  header {
+    display: flex; justify-content: space-between; align-items: center;
+    padding-bottom: 8px; border-bottom: 1px solid #1f2937; gap: 6px;
+  }
+  .badge {
+    background: rgba(16,185,129,0.15); color: var(--accent);
+    padding: 4px 9px; border-radius: 999px; font-size: 11px; font-weight: 800;
+  }
+  .hdr-actions { display: flex; align-items: center; gap: 5px; }
+  .hdr-btn {
+    background: #1e293b; color: #f8fafc; border: 1px solid #334155;
+    border-radius: 8px; padding: 4px 8px; font-size: 11px; font-weight: 800; cursor: pointer;
+  }
+  .hdr-btn:hover { border-color: #38bdf8; }
+  .timer { font-variant-numeric: tabular-nums; font-weight: 800; color: var(--warn); font-size: 13.5px; }
+
+  .telemetry-bar {
+    background: #1e293b; border-radius: 10px; padding: 7px 10px; margin-top: 8px;
+    font-size: 11.5px; color: var(--muted); display: flex; justify-content: space-between; align-items: center;
+  }
+  .telemetry-bar span b { color: var(--accent); }
+
+  .meters {
+    display: grid; grid-template-columns: repeat(4, 1fr); gap: 7px; margin: 10px 0;
+  }
+  .meter {
+    background: #1e293b; border-radius: 12px; padding: 7px 5px; text-align: center;
+    border: 1px solid transparent; transition: transform 0.2s, border-color 0.2s;
+  }
+  .meter.warn-low { border-color: rgba(239, 68, 68, 0.7); }
+  .meter-icon { font-size: 17px; }
+  .meter-label { font-size: 9.5px; color: var(--muted); margin: 2px 0 4px; text-transform: uppercase; font-weight: 700; }
+  .bar-wrap { height: 6px; background: #0f172a; border-radius: 4px; overflow: hidden; }
+  .bar-fill { height: 100%; width: 50%; transition: width 0.35s ease, background 0.35s; }
+  .meter-val { font-size: 11.5px; font-weight: 800; margin-top: 4px; font-variant-numeric: tabular-nums; }
+
+  .stage {
+    flex: 1; display: flex; flex-direction: column; justify-content: center; align-items: center;
+    position: relative; min-height: 0;
+  }
+  .card {
+    width: 100%; background: var(--card); border: 1px solid #334155;
+    border-radius: 18px; padding: 16px; text-align: center;
+    box-shadow: 0 10px 25px rgba(0,0,0,0.4);
+    transition: transform 0.25s ease, opacity 0.25s ease;
+    touch-action: pan-y; cursor: grab;
+  }
+  .card-tag {
+    display: inline-block; font-size: 10.5px; font-weight: 800; text-transform: uppercase;
+    letter-spacing: 0.05em; padding: 3px 9px; border-radius: 999px;
+    background: rgba(59,130,246,0.18); color: #60a5fa; margin-bottom: 6px;
+  }
+  .card-emoji { font-size: 38px; margin: 4px 0; }
+  .card h2 { font-size: 17px; margin: 6px 0; line-height: 1.25; }
+  .card p { font-size: 13px; color: #cbd5e1; line-height: 1.42; margin: 0 0 11px; }
+  .concept-tip {
+    background: rgba(15,23,42,0.75); border-left: 3px solid var(--accent);
+    padding: 7px 10px; border-radius: 6px; font-size: 11.5px; color: #a7f3d0; text-align: left; line-height: 1.35;
+  }
+  .controls {
+    display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-top: 10px; width: 100%;
+  }
+  button.choice {
+    padding: 12px 9px; border-radius: 13px; border: 1px solid #334155;
+    background: #1e293b; color: var(--text); font-weight: 800; font-size: 12.5px;
+    cursor: pointer; transition: all 0.15s; line-height: 1.28; min-height: 52px;
+  }
+  button.choice:hover { background: #273549; border-color: #475569; }
+  button.choice:active { transform: scale(0.97); }
+  button.left { border-bottom: 3px solid var(--warn); }
+  button.right { border-bottom: 3px solid var(--accent); }
+
+  .toast {
+    position: absolute; top: 8px; left: 50%; transform: translateX(-50%);
+    background: #0f172a; border: 1.5px solid var(--accent); color: #ecfdf5;
+    padding: 8px 12px; border-radius: 11px; font-size: 11.5px; width: 94%;
+    text-align: center; opacity: 0; pointer-events: none; transition: opacity 0.25s; z-index: 20;
+    box-shadow: 0 8px 20px rgba(0,0,0,0.55); line-height: 1.35;
+  }
+  .toast.show { opacity: 1; }
+
+  .screen {
+    position: absolute; inset: 0; background: #111827; border-radius: 20px;
+    padding: 20px; display: flex; flex-direction: column; justify-content: center;
+    text-align: center; z-index: 30; overflow-y: auto;
+  }
+  .hidden { display: none !important; }
+  .btn-primary {
+    background: var(--accent); color: #064e3b; border: none; padding: 13px 18px;
+    border-radius: 12px; font-weight: 900; font-size: 14.5px; cursor: pointer; margin-top: 12px; width: 100%;
+  }
+  .summary-box {
+    background: #1e293b; border-radius: 14px; padding: 13px; text-align: left;
+    font-size: 12.5px; line-height: 1.5; margin-top: 10px; border: 1px solid #334155;
+  }
+</style>
+<script src="lifecycle.js"></script><link rel="stylesheet" href="mobile.css"></head>
+<body>
+<div id="app">
+  <header>
+    <div class="badge">🚌 BIYAHE BALANCE</div>
+    <div class="hdr-actions">
+      <button class="hdr-btn" id="langBtn" onclick="toggleLang()" title="Switch English / Taglish">EN / TAGLISH</button>
+      <button class="hdr-btn" onclick="openHelp()" title="Rules & Scoring">❓</button>
+      <div class="timer" id="timer">02:30</div>
+    </div>
+  </header>
+
+  <div class="telemetry-bar">
+    <span><span id="lblScoreTop">Score</span>: <b id="liveScoreVal" style="color:#38bdf8;">350</b></span>
+    <span><span id="lblBestTop">Best</span>: <b id="bestScoreVal" style="color:#fbbf24;">0</b></span>
+    <span>CO₂: <b id="tripCo2">0.42 kg</b></span>
+  </div>
+
+  <div class="meters">
+    <div class="meter" id="m-commuters">
+      <div class="meter-icon">😊</div>
+      <div class="meter-label" id="lblRiders">Riders</div>
+      <div class="bar-wrap"><div class="bar-fill" id="b-commuters"></div></div>
+      <div class="meter-val" id="v-commuters">50%</div>
+    </div>
+    <div class="meter" id="m-air">
+      <div class="meter-icon">🌿</div>
+      <div class="meter-label" id="lblAir">Clean Air</div>
+      <div class="bar-wrap"><div class="bar-fill" id="b-air"></div></div>
+      <div class="meter-val" id="v-air">50%</div>
+    </div>
+    <div class="meter" id="m-budget">
+      <div class="meter-icon">💰</div>
+      <div class="meter-label" id="lblBudget">Budget</div>
+      <div class="bar-wrap"><div class="bar-fill" id="b-budget"></div></div>
+      <div class="meter-val" id="v-budget">50%</div>
+    </div>
+    <div class="meter" id="m-credits">
+      <div class="meter-icon">🪙</div>
+      <div class="meter-label" id="lblCredits">Points</div>
+      <div class="bar-wrap"><div class="bar-fill" id="b-credits"></div></div>
+      <div class="meter-val" id="v-credits">20</div>
+    </div>
+  </div>
+
+  <div class="stage">
+    <div class="toast" id="toast"></div>
+    <div class="card" id="card">
+      <div class="card-tag" id="cardTag">Card 1 / 12</div>
+      <div class="card-emoji" id="cardEmoji">🚗</div>
+      <h2 id="cardTitle">Loading...</h2>
+      <p id="cardDesc">...</p>
+      <div class="concept-tip" id="cardTip">💡 Concept tip</div>
+    </div>
+    <div class="controls">
+      <button class="choice left" id="btnLeft" onclick="choose('left')">Left Choice</button>
+      <button class="choice right" id="btnRight" onclick="choose('right')">Right Choice</button>
+    </div>
+  </div>
+
+  <!-- Pre-Game Start Screen (Gates Countdown) -->
+  <div class="screen" id="startScreen">
+    <div style="font-size:44px;">🌏🚌⚖️</div>
+    <h1 style="margin:8px 0 4px;font-size:23px;" id="startTitle">Biyahe Balance</h1>
+    <p style="color:#94a3b8;font-size:13px;line-height:1.45;margin:0;" id="startDesc">
+      Manage a 12-card Philippine transport shift! Keep Riders, Clean Air, and Budget above 0% while minting Game carbon points.
+    </p>
+    <div class="summary-box" id="startRulesBox"></div>
+    <button class="btn-primary" id="startBtn" onclick="startGame()">▶ Start 12-Card Shift (2:30)</button>
+  </div>
+
+  <!-- End Screen -->
+  <div class="screen hidden" id="endScreen">
+    <div style="font-size:44px;" id="endEmoji">🏆</div>
+    <h1 style="margin:6px 0 4px;font-size:21px;" id="endTitle">Shift Complete!</h1>
+    <p style="color:#94a3b8;font-size:12.5px;margin:0;" id="endSubtitle"></p>
+    <div class="summary-box" id="endSummary"></div>
+    <div style="display:grid;grid-template-columns:1.25fr 1fr;gap:8px;width:100%;margin-top:10px;">
+      <button type="button" onclick="STPHShare.shareScreenshot()" style="min-height:42px;border-radius:11px;border:none;background:#0B3B96;color:#ffffff;font-weight:800;font-size:12.5px;cursor:pointer;">📤 Share Screenshot</button>
+      <button type="button" onclick="STPHShare.copyLink()" style="min-height:42px;border-radius:11px;border:1.5px solid #38bdf8;background:rgba(56,189,248,0.14);color:#7dd3fc;font-weight:800;font-size:12.5px;cursor:pointer;">🔗 Copy Link</button>
+    </div>
+    <button type="button" onclick="toggleEndView(false, 'endScreen')" style="min-height:42px;border-radius:11px;border:1.5px solid #94a3b8;background:#1e293b;color:#f8fafc;font-weight:800;font-size:12.5px;cursor:pointer;width:100%;margin-top:8px;">👀 View Final Screen</button>
+    <button class="btn-primary" id="playAgainBtn" onclick="startGame()">Play Another 12-Card Shift</button>
+  </div>
+</div>
+
+<!-- Mid-Game Instructions & Scoring Modal -->
+<div id="helpModal" style="display:none;position:fixed;inset:0;background:rgba(15,23,42,0.94);z-index:60;justify-content:center;align-items:center;padding:20px;">
+  <div style="max-width:390px;width:100%;background:#1e293b;border:1px solid #334155;border-radius:18px;padding:20px;text-align:left;color:#f8fafc;">
+    <h3 style="margin:0 0 8px;font-size:18px;" id="helpModalTitle">📘 Biyahe Balance — Rules &amp; Scoring</h3>
+    <div style="font-size:12.5px;color:#cbd5e1;line-height:1.5;" id="helpModalBody"></div>
+    <button onclick="closeHelp()" id="helpResumeBtn" style="width:100%;margin-top:14px;padding:12px;border:none;border-radius:12px;background:#10b981;color:#064e3b;font-weight:800;font-size:14px;cursor:pointer;">▶ Resume Shift</button>
+  </div>
+</div>
+
+<script>
+const CARDS_PER_SHIFT = 12;
+
+// 24-Card Philippine Mobility & Climate Policy Deck (EN + natural Taglish)
+const SCENARIO_POOL = [
+  {
+    id: "edsa_busway",
+    tag: { en: "Road Space Equity", taglish: "Hati sa Kalsada" },
+    emoji: "🚌💨",
+    title: { en: "Rush Hour Car Surge on EDSA", taglish: "Buhos ng Kotse sa Rush Hour" },
+    desc: {
+      en: "Single-occupant cars are clogging the highway, slowing buses carrying 50 commuters each and spiking smog.",
+      taglish: "Puro 1-person private cars ang nakaharang sa highway kaya super bagal ng mga bus na may 50 pasahero."
+    },
+    tip: {
+      en: "Induced demand: Adding car lanes attracts more cars, while dedicated bus lanes move 5× more people.",
+      taglish: "Induced demand: Kapag nagdagdag ng lane para sa kotse, mas dadami lang ang kotse at traffic."
+    },
+    leftText: { en: "← Widen road for cars", taglish: "← Dagdagan ng lane ang kotse" },
+    rightText: { en: "Enforce Bus-Only Lane →", taglish: "Ipatupad ang Bus-Only Lane →" },
+    leftEffect: { commuters: -12, air: -18, budget: -12, credits: -5 },
+    rightEffect: { commuters: +14, air: +14, budget: -6, credits: +15 },
+    leftFeedback: {
+      en: "Induced demand! More lanes brought more cars and worse gridlock.",
+      taglish: "Naku, induced demand! Mas dumami ang kotse at lalong kumapal ang usok."
+    },
+    rightFeedback: {
+      en: "Buses move 5× faster! Verified CO₂ drop minted +15 Game carbon points.",
+      taglish: "Ang bilis na ng biyahe ng commuters! Nag-mint ka ng +15 Game carbon points."
+    }
+  },
+  {
+    id: "parasol_mrv",
+    tag: { en: "Game carbon pointing (MRV)", taglish: "Game carbon pointing (MRV)" },
+    emoji: "📡🚌",
+    title: { en: "Parasol 1Hz Telemetry Audit", taglish: "Parasol 1Hz Telemetry Audit" },
+    desc: {
+      en: "STPH Parasol logged smooth eco-driving and high ridership across 50 PUVs this week.",
+      taglish: "Na-record ng STPH Parasol ang smooth driving at dami ng pasahero sa 50 PUVs ngayong linggo."
+    },
+    tip: {
+      en: "MRV (Measurement, Reporting, Verification) proves real CO₂ cuts so credits can be traded.",
+      taglish: "Kailangan ng MRV data para mapatunayan ang totoong CO₂ reduction bago mabenta ang credits."
+    },
+    leftText: { en: "← Skip data verification", taglish: "← Huwag nang i-verify ang data" },
+    rightText: { en: "Certify & Mint Credits →", taglish: "I-certify at Mag-mint ng Credits →" },
+    leftEffect: { commuters: 0, air: 0, budget: +5, credits: 0 },
+    rightEffect: { commuters: +6, air: +6, budget: -6, credits: +25 },
+    leftFeedback: {
+      en: "Without verified telemetry, climate buyers won't trust your carbon savings.",
+      taglish: "Sayang! Walang bibili ng game carbon points kapag walang verified GPS data."
+    },
+    rightFeedback: {
+      en: "Certified! +25 Game carbon points banked into your transit fund.",
+      taglish: "Approved! +25 Game carbon points ang nadagdag sa pondo mo."
+    }
+  },
+  {
+    id: "ejeep_coop",
+    tag: { en: "Fleet Transition", taglish: "Modernisasyon ng Jeep" },
+    emoji: "⚡🚐",
+    title: { en: "Jeepney Co-op Electric Upgrade", taglish: "E-Jeep Upgrade ng Kooperatiba" },
+    desc: {
+      en: "A local transport cooperative wants to replace 20 smoky diesel jeepneys with electric units.",
+      taglish: "Gusto ng local transport co-op na palitan ng electric units ang 20 lumang mausok na jeep."
+    },
+    tip: {
+      en: "Carbon credit revenue helps co-ops afford EV batteries without raising commuter fares.",
+      taglish: "Puwedeng ipambayad ang game carbon points sa EV battery para hindi tumaas ang pamasahe."
+    },
+    leftText: { en: "← Delay fleet upgrade", taglish: "← I-delay muna ang upgrade" },
+    rightText: { en: "Spend 15 Credits for EVs →", taglish: "Gumastos ng 15 Credits para sa EV →" },
+    leftEffect: { commuters: -10, air: -16, budget: +5, credits: 0 },
+    rightEffect: { commuters: +14, air: +20, budget: +8, credits: -15 },
+    leftFeedback: {
+      en: "Old engines keep emitting black soot along the neighborhood route.",
+      taglish: "Tuloy ang maitim na usok at mataas na diesel cost ng mga driver."
+    },
+    rightFeedback: {
+      en: "Sold 15 credits to co-fund EVs! Cleaner air and lower driver fuel costs.",
+      taglish: "Gumamit ka ng 15 credits para sa E-Jeep! Malinis na hangin at tipid sa krudo."
+    }
+  },
+  {
+    id: "terminal_idling",
+    tag: { en: "Hidden Health Cost", taglish: "Usok sa Terminal" },
+    emoji: "🏥🌫️",
+    title: { en: "Terminal Engine Idling", taglish: "Naka-andar na Makina sa Terminal" },
+    desc: {
+      en: "Buses and vans keep diesel engines idling at the terminal just to run aircon while waiting in line.",
+      taglish: "Naka-idle nang matagal ang mga bus at UV Express sa terminal para lang malamig ang aircon habang nakapila."
+    },
+    tip: {
+      en: "Terminal exhaust is a local negative externality that harms vendors, dispatchers, and waiting riders.",
+      taglish: "Ang usok sa terminal ay negative externality na nagpapasakit sa mga vendor at pasahero."
+    },
+    leftText: { en: "← Allow engine idling", taglish: "← Hayaan lang mag-idle" },
+    rightText: { en: "Install Solar Shore-Power →", taglish: "Maglagay ng Solar Plug-in →" },
+    leftEffect: { commuters: +4, air: -18, budget: -4, credits: -8 },
+    rightEffect: { commuters: +10, air: +15, budget: -10, credits: +14 },
+    leftFeedback: {
+      en: "Diesel wasted and clinic visits for asthma spiked near the terminal.",
+      taglish: "Sayang ang diesel at nagkasakit sa baga ang mga nakapila sa terminal."
+    },
+    rightFeedback: {
+      en: "Zero-emission cooling at the bay! +14 Game carbon points earned.",
+      taglish: "Malamig ang sasakyan kahit patay ang makina! +14 Game carbon points."
+    }
+  },
+  {
+    id: "protected_bikelane",
+    tag: { en: "Active Mobility", taglish: "Protected Bike Lane" },
+    emoji: "🚲🛡️",
+    title: { en: "Paint-Only vs. Protected Bike Lane", taglish: "Pintura Lang vs. Concrete Bollards" },
+    desc: {
+      en: "Delivery trucks and private cars keep parking on the painted bike lane, forcing cyclists into fast traffic.",
+      taglish: "Ginagawang parking ng mga kotse at truck ang painted bike lane kaya napipilitan sa gitna ang mga siklista."
+    },
+    tip: {
+      en: "Paint is not protection. Physical bollards make cycling safe for students and everyday workers.",
+      taglish: "Hindi sapat ang pintura—kailangan ng harang para safe ang mga nagba-bike to work."
+    },
+    leftText: { en: "← Leave as paint-only", taglish: "← Hayaan nang pintura lang" },
+    rightText: { en: "Install Concrete Bollards →", taglish: "Maglagay ng Concrete Bollards →" },
+    leftEffect: { commuters: -12, air: -10, budget: +4, credits: -5 },
+    rightEffect: { commuters: +14, air: +14, budget: -9, credits: +14 },
+    leftFeedback: {
+      en: "Cyclists felt unsafe and switched back to motorcycles and cars.",
+      taglish: "Natakot ang mga siklista kaya bumalik sila sa pagko-kotse at motor."
+    },
+    rightFeedback: {
+      en: "Safe bike lane boosted active commuters! +14 Game carbon points minted.",
+      taglish: "Dumami ang nagba-bike nang ligtas! +14 Game carbon points ang na-mint."
+    }
+  },
+  {
+    id: "shaded_walkway",
+    tag: { en: "First & Last Mile", taglish: "Lakad Papuntang Sakayan" },
+    emoji: "🌳🚶",
+    title: { en: "Scorching Walk to the Station", taglish: "Sobrang Init na Lakaran sa Station" },
+    desc: {
+      en: "Commuters sweat through a 500-meter treeless concrete sidewalk to reach the MRT/bus stop.",
+      taglish: "Tirík ang araw at walang lilim sa 500m na bangketa papuntang MRT at bus stop."
+    },
+    tip: {
+      en: "Urban trees cool sidewalks by up to 4°C, making walking to public transit comfortable.",
+      taglish: "Pinapalamig ng mga puno ang bangketa nang hanggang 4°C para masarap maglakad."
+    },
+    leftText: { en: "← Cut trees for parking", taglish: "← Putulin ang puno para sa parking" },
+    rightText: { en: "Plant Canopy & Widen Walk →", taglish: "Magtanim ng Puno at Palaparin →" },
+    leftEffect: { commuters: -15, air: -15, budget: +5, credits: -6 },
+    rightEffect: { commuters: +15, air: +14, budget: -10, credits: +14 },
+    leftFeedback: {
+      en: "Sidewalk heat spiked; fewer people walked to public transit.",
+      taglish: "Lalong uminit ang kalsada; tinamad nang maglakad ang mga commuter."
+    },
+    rightFeedback: {
+      en: "Cool, walkable streets boosted transit ridership! +14 Credits.",
+      taglish: "Presko nang maglakad papuntang sakayan! +14 Game carbon points."
+    }
+  },
+  {
+    id: "corporate_offset",
+    tag: { en: "Carbon Finance", taglish: "Carbon Market" },
+    emoji: "🏢🤝",
+    title: { en: "Corporate Game carbon point Buyer", taglish: "Kumpanyang Bibili ng Credits" },
+    desc: {
+      en: "A local tech firm wants to buy 15 of your verified transit game carbon points to fund commuter perks.",
+      taglish: "May tech firm na gustong bumili ng 15 verified game carbon points mo para pondohan ang libreng sakay."
+    },
+    tip: {
+      en: "Carbon markets channel private corporate climate budgets directly into public transport.",
+      taglish: "Ginagamit ng carbon market ang pondo ng malalaking kumpanya para pagandahin ang public transit."
+    },
+    leftText: { en: "← Hold credits in reserve", taglish: "← Itago muna ang credits" },
+    rightText: { en: "Sell 15 Credits for Fare Promo →", taglish: "Ibenta ang 15 Credits para sa Promo →" },
+    leftEffect: { commuters: -4, air: 0, budget: -4, credits: +4 },
+    rightEffect: { commuters: +18, air: +6, budget: +16, credits: -15 },
+    leftFeedback: {
+      en: "Credits stayed locked while fares remained high for daily riders.",
+      taglish: "Naka-imbak lang ang credits habang mahal pa rin ang pamasahe."
+    },
+    rightFeedback: {
+      en: "Sold 15 credits! Funded off-peak fare discounts and boosted budget.",
+      taglish: "Nabenta ang 15 credits! May pondo na para sa off-peak fare discount."
+    }
+  },
+  {
+    id: "fare_integration",
+    tag: { en: "Seamless Transfers", taglish: "Isang Card sa Lahat" },
+    emoji: "💳🚆",
+    title: { en: "Fragmented Ticketing Queues", taglish: "Hiwa-hiwalay na Pila sa Ticket" },
+    desc: {
+      en: "Riders have to buy separate paper tickets and queue twice when transferring from train to feeder jeep.",
+      taglish: "Dalawang beses pumipila at nagbabayad ang pasahero kapag lumilipat mula train patungong feeder jeep."
+    },
+    tip: {
+      en: "Integrated tap-and-transfer fares save 15 minutes per trip and attract car owners to transit.",
+      taglish: "Kapag isang tap lang ang transfer, nakakatipid ng 15 minuto ang biyahero."
+    },
+    leftText: { en: "← Keep separate tickets", taglish: "← Hayaan nang hiwalay ang bayad" },
+    rightText: { en: "Launch Unified Transfer Tap →", taglish: "Mag-launch ng Unified Tap Card →" },
+    leftEffect: { commuters: -12, air: -6, budget: +4, credits: -4 },
+    rightEffect: { commuters: +16, air: +10, budget: -11, credits: +13 },
+    leftFeedback: {
+      en: "Long transfer queues frustrated commuters during rush hour.",
+      taglish: "Inis ang commuters sa haba ng pila tuwing lilipat ng sakayan."
+    },
+    rightFeedback: {
+      en: "Fast 1-tap transfers shifted more drivers onto rail + jeep! +13 Credits.",
+      taglish: "Smooth na ang lipat-sakay! Maraming nag-kotse ang lumipat sa train + jeep."
+    }
+  },
+  {
+    id: "flood_sponge",
+    tag: { en: "Climate Resilience", taglish: "Iwas-Baha sa Kalsada" },
+    emoji: "🌧️🌿",
+    title: { en: "Habagat Flash Floods on Avenue", taglish: "Baha Tuwing Habagat" },
+    desc: {
+      en: "Heavy afternoon rain floods low-lying intersections, stranding hundreds of commuters and stalling PUVs.",
+      taglish: "Kapag umulan nang malakas, lubog agad sa baha ang intersection at stranded ang daan-daang commuter."
+    },
+    tip: {
+      en: "Permeable bioswales and clean drainage absorb rainwater and keep transit running in storms.",
+      taglish: "Ang bioswales at malinis na drainage ay sumisipsip ng ulan para tuloy ang biyahe."
+    },
+    leftText: { en: "← Just pump water out later", taglish: "← Mag-antay na lang humupa" },
+    rightText: { en: "Build Bioswales & Drainage →", taglish: "Magpagawa ng Bioswales & Drainage →" },
+    leftEffect: { commuters: -16, air: -8, budget: -8, credits: -6 },
+    rightEffect: { commuters: +14, air: +10, budget: -12, credits: +12 },
+    leftFeedback: {
+      en: "Stranded commuters lost hours of pay and engines stalled in floodwater.",
+      taglish: "Stranded ang commuters at tumirik ang mga sasakyan sa baha."
+    },
+    rightFeedback: {
+      en: "Flood-resilient corridor kept buses moving all rainy season! +12 Credits.",
+      taglish: "Hindi na binabaha ang ruta! Tuloy-tuloy ang biyahe kahit maulan."
+    }
+  },
+  {
+    id: "pwd_lowfloor",
+    tag: { en: "Inclusive Mobility", taglish: "Kasama ang Lahat" },
+    emoji: "♿🚌",
+    title: { en: "High-Step PUVs Block Seniors & PWDs", taglish: "Mataas na Hakbang para sa Senior at PWD" },
+    desc: {
+      en: "Steep steps on older vehicles make boarding exhausting for seniors, pregnant riders, and wheelchair users.",
+      taglish: "Hirap umakyat ang mga senior citizen, buntis, at naka-wheelchair dahil sa matataas na estribo."
+    },
+    tip: {
+      en: "Universal design—low-floor buses and curb-level boarding—speeds up stops for everyone.",
+      taglish: "Mas mabilis ang sakay-baba ng lahat kapag low-floor at pantay sa bangketa ang bus."
+    },
+    leftText: { en: "← Keep high-step units", taglish: "← Hayaan ang lumang stepboard" },
+    rightText: { en: "Deploy Low-Floor Ramp Units →", taglish: "Mag-deploy ng Low-Floor Bus →" },
+    leftEffect: { commuters: -14, air: -4, budget: +5, credits: -3 },
+    rightEffect: { commuters: +16, air: +8, budget: -10, credits: +12 },
+    leftFeedback: {
+      en: "Long boarding delays slowed the whole route and excluded vulnerable riders.",
+      taglish: "Matagal ang sakayan sa bawat kanto at nahirapan ang mga senior at PWD."
+    },
+    rightFeedback: {
+      en: "Accessible boarding cut dwell time by 40% and delighted riders! +12 Credits.",
+      taglish: "Bilís ng sakayan! Masaya ang seniors, PWDs, at lahat ng pasahero."
+    }
+  },
+  {
+    id: "student_discount",
+    tag: { en: "Fare Equity", taglish: "Estudyante & Senior Discount" },
+    emoji: "🎒🎓",
+    title: { en: "20% Statutory Fare Discount Support", taglish: "20% Discount sa Estudyante at Senior" },
+    desc: {
+      en: "Drivers worry about lost income from 20% student/senior discounts during school rush hours.",
+      taglish: "Nangangamba ang mga driver na lumiit ang kita dahil sa 20% discount ng estudyante at senior tuwing pasukan."
+    },
+    tip: {
+      en: "Service contracting pays operators per kilometer run so drivers welcome discounted riders.",
+      taglish: "Sa service contracting, bayad ang driver per kilometer kaya hindi sila lugi sa discount."
+    },
+    leftText: { en: "← Let drivers shoulder cost", taglish: "← Driver ang mag-shoulder ng lugi" },
+    rightText: { en: "Fund Service Contracting →", taglish: "Pondohan ang Service Contracting →" },
+    leftEffect: { commuters: -15, air: -6, budget: +4, credits: -4 },
+    rightEffect: { commuters: +16, air: +8, budget: -11, credits: +12 },
+    leftFeedback: {
+      en: "Some drivers skipped student stops, leaving kids stranded after class.",
+      taglish: "May ilang driver na hindi nagpapasakay ng estudyante kaya na-stranded ang mga bata."
+    },
+    rightFeedback: {
+      en: "Guaranteed per-km pay kept drivers earning and students riding safely!",
+      taglish: "Sigurado ang kita ng driver at laging welcome ang estudyante at senior!"
+    }
+  },
+  {
+    id: "congestion_pricing",
+    tag: { en: "Externality Pricing", taglish: "Congestion Fee sa CBD" },
+    emoji: "🏙️💳",
+    title: { en: "CBD Peak-Hour Car Congestion Fee", taglish: "Peak-Hour Fee sa Sobrang Trapik na CBD" },
+    desc: {
+      en: "Business district gridlock costs billions in lost productivity every year from single-rider cars.",
+      taglish: "Bilyon-bilyon ang nasasayang na oras sa traffic sa CBD dahil sa dami ng 1-person private cars."
+    },
+    tip: {
+      en: "Pricing peak car entry internalizes congestion externalities and funds frequent feeder buses.",
+      taglish: "Ang congestion fee ay nagpapabayad sa traffic externality at pinopondohan ang feeder buses."
+    },
+    leftText: { en: "← Free unlimited car entry", taglish: "← Libre pa rin kahit sobrang trapik" },
+    rightText: { en: "Peak Fee + Free Feeder Loop →", taglish: "Peak Fee + Libreng Feeder Bus →" },
+    leftEffect: { commuters: -10, air: -16, budget: -6, credits: -6 },
+    rightEffect: { commuters: +12, air: +18, budget: +14, credits: +18 },
+    leftFeedback: {
+      en: "Bumper-to-bumper gridlock trapped both cars and buses for hours.",
+      taglish: "Usad-pagong ang lahat sa CBD—pati bus at delivery truck naipit."
+    },
+    rightFeedback: {
+      en: "Car volume dropped 22% and revenue funded free electric loop shuttles!",
+      taglish: "Bumaba ang volume ng kotse at nagkaroon ng libreng electric loop shuttle!"
+    }
+  },
+  {
+    id: "night_shift",
+    tag: { en: "24/7 Economy", taglish: "Biyahe sa Madaling-Araw" },
+    emoji: "🌙🚌",
+    title: { en: "BPO & Hospital Night-Shift Commute", taglish: "Biyahe ng BPO at Hospital Workers" },
+    desc: {
+      en: "Nurses and BPO workers finishing shifts at 2:00 AM face scarce rides and expensive surge fares.",
+      taglish: "Hirap sumakay at mahal ang pamasahe ng mga nurse at BPO workers na 2:00 AM ang uwi."
+    },
+    tip: {
+      en: "Reliable owl-service buses protect night workers and cut late-night solo car trips.",
+      taglish: "Ang 24/7 owl-service bus ay malaking tulong sa night-shift workers at tipid sa gastos."
+    },
+    leftText: { en: "← Stop buses at 10 PM", taglish: "← Hanggang 10 PM lang ang bus" },
+    rightText: { en: "Run 30-Min Owl Bus Service →", taglish: "Mag-run ng 24/7 Owl Bus Service →" },
+    leftEffect: { commuters: -14, air: -6, budget: +6, credits: -4 },
+    rightEffect: { commuters: +16, air: +8, budget: -9, credits: +11 },
+    leftFeedback: {
+      en: "Night workers waited hours in unsafe dark streets.",
+      taglish: "Naghintay nang matagal sa madilim na kalsada ang night-shift commuters."
+    },
+    rightFeedback: {
+      en: "Safe, predictable midnight buses won huge commuter praise! +11 Credits.",
+      taglish: "Safe at may masasakyan na kahit madaling-araw! +11 Game carbon points."
+    }
+  },
+  {
+    id: "tod_housing",
+    tag: { en: "Land Use & Transit", taglish: "Bahay Malapit sa Station" },
+    emoji: "🏘️🚉",
+    title: { en: "Station-Area Affordable Housing", taglish: "Abot-Kayang Pabahay Malapit sa Train" },
+    desc: {
+      en: "A vacant lot beside the rail hub can become either a multi-level car garage or mixed-income housing + shops.",
+      taglish: "May bakanteng lote sa tabi ng train station—gagawin bang car parking o affordable housing + palengke?"
+    },
+    tip: {
+      en: "Transit-Oriented Development (TOD) lets families walk to rail instead of commuting 2 hours from suburbs.",
+      taglish: "Sa TOD, walking distance lang ang bahay sa train kaya hindi na kailangan mag-2 hour commute."
+    },
+    leftText: { en: "← Build a car parking tower", taglish: "← Gawing car parking building" },
+    rightText: { en: "Build Walkable TOD Housing →", taglish: "Gawing Walkable TOD Housing →" },
+    leftEffect: { commuters: -8, air: -14, budget: +6, credits: -5 },
+    rightEffect: { commuters: +15, air: +15, budget: -8, credits: +16 },
+    leftFeedback: {
+      en: "More cars drove straight into the congested station neighborhood.",
+      taglish: "Mas maraming kotse ang sumiksik sa paligid ng station."
+    },
+    rightFeedback: {
+      en: "Thousands can now walk straight to the train! +16 Game carbon points.",
+      taglish: "Libo-libong pamilya ang walking distance na sa train! +16 Game carbon points."
+    }
+  },
+  {
+    id: "loading_bays",
+    tag: { en: "Street Discipline", taglish: "Maayos na Sakayan" },
+    emoji: "🚏🛑",
+    title: { en: "Chaotic Mid-Road Jeepney Stops", taglish: "Babaan sa Gitna ng Kalsada" },
+    desc: {
+      en: "Without marked loading bays, PUVs stop unpredictably across two lanes, causing sudden braking spikes.",
+      taglish: "Dahil walang maayos na loading bay, biglang humihinto ang mga sasakyan sa gitna ng kalsada."
+    },
+    tip: {
+      en: "Clear, sheltered loading bays with bulb-outs smooth traffic flow and cut stop-and-go fuel burn.",
+      taglish: "Ang maayos na loading bay ay nagpapabilis ng daloy ng traffic at tipid sa krudo."
+    },
+    leftText: { en: "← Ignore curb markings", taglish: "← Hayaan nang kahit saan huminto" },
+    rightText: { en: "Build Sheltered Bulb-Out Bays →", taglish: "Maglagay ng Sheltered Loading Bays →" },
+    leftEffect: { commuters: -10, air: -12, budget: +4, credits: -6 },
+    rightEffect: { commuters: +13, air: +12, budget: -8, credits: +13 },
+    leftFeedback: {
+      en: "Hard braking and lane weaving increased collisions and exhaust spikes.",
+      taglish: "Puro biglaang preno at gitgitan kaya mas mausok at delikado."
+    },
+    rightFeedback: {
+      en: "Smooth, safe boarding cut travel times and earned +13 Credits!",
+      taglish: "Maayos at ligtas na ang sakayan! +13 Game carbon points."
+    }
+  },
+  {
+    id: "school_walkbus",
+    tag: { en: "Safe Routes to School", taglish: "Ligtas na Daan sa Eskwela" },
+    emoji: "🏫🚸",
+    title: { en: "School Gate Car Drop-Off Gridlock", taglish: "Traffic sa Gate ng Eskwelahan" },
+    desc: {
+      en: "Hundreds of private cars double-park outside elementary schools every morning, choking neighborhood streets.",
+      taglish: "Daan-daang kotse ang naka-double park sa harap ng school tuwing umaga kaya barado ang buong barangay."
+    },
+    tip: {
+      en: "Car-free school zones + pedicab/walking buses keep kids safe from tailpipe fumes at eye level.",
+      taglish: "Ang car-free school zone ay nagpoprotekta sa baga ng mga bata laban sa tambutso."
+    },
+    leftText: { en: "← Keep school gate car-open", taglish: "← Hayaan ang double-parking sa gate" },
+    rightText: { en: "Car-Free Zone + School Shuttle →", taglish: "Car-Free Zone + School Shuttle →" },
+    leftEffect: { commuters: -10, air: -15, budget: +3, credits: -5 },
+    rightEffect: { commuters: +14, air: +16, budget: -7, credits: +14 },
+    leftFeedback: {
+      en: "Kids breathed heavy exhaust right outside the school gate.",
+      taglish: "Langhap ng mga bata ang usok ng tambutso sa mismong gate ng school."
+    },
+    rightFeedback: {
+      en: "Safe car-free school street cleared morning traffic! +14 Credits.",
+      taglish: "Ligtas at maluwag na ang harap ng eskwelahan! +14 Game carbon points."
+    }
+  }
+];
+
+const I18N = {
+  en: {
+    score: "Score",
+    best: "Best",
+    riders: "Riders",
+    air: "Clean Air",
+    budget: "Budget",
+    credits: "Points",
+    cardCount: (i, tot) => `Card ${i} / ${tot}`,
+    startTitle: "Biyahe Balance",
+    startDesc: "Manage a 12-card Philippine transport shift! Keep Riders, Clean Air, and Budget above 0% while minting Game carbon points.",
+    startRules: `
+      <b>🎯 How Scoring &amp; Balance Work:</b><br>
+      • <b>12 Shuffled Cards per Shift:</b> Swipe Left or Right on real PH commuter policies.<br>
+      • <b>Don't Hit 0%:</b> If <b>Riders</b>, <b>Clean Air</b>, or <b>Budget</b> drops to 0%, your corridor collapses!<br>
+      • <b>Total Score Formula:</b> <code>(Credits × 10) + Avg Meter % + 150 Full-Shift Bonus</code>.
+    `,
+    startBtn: "▶ Start 12-Card Shift (2:30)",
+    playAgain: "Play Another 12-Card Shift",
+    helpTitle: "📘 Biyahe Balance — Rules & Scoring",
+    helpBody: `
+      <b>1. Objective:</b> Survive all <b>12 randomized policy cards</b> without letting <b>Riders</b>, <b>Clean Air</b>, or <b>Budget</b> fall to <b>0%</b>.<br><br>
+      <b>2. Game carbon points (🪙):</b> Eco-friendly transit choices mint Game carbon points. Some cards let you <b>spend credits</b> to fund E-Jeeps or fare promos!<br><br>
+      <b>3. Scoring Rule:</b><br>
+      • <b>Game carbon points:</b> 10 pts per credit banked<br>
+      • <b>Corridor Health:</b> Average of Riders + Clean Air + Budget (up to 100 pts)<br>
+      • <b>Completion Bonus:</b> +150 pts for finishing all 12 cards without gridlock!
+    `,
+    helpResume: "▶ Resume Shift",
+    endWonTitle: "Corridor Shift Complete!",
+    endLostTitle: "Corridor Gridlock!",
+    endTimeTitle: "Time's Up!",
+    endWonSub: "You kept the city moving cleanly and completed all 12 policy decisions!",
+    endLostSub: "Letting a core meter drop to 0% stalled your transport corridor."
+  },
+  taglish: {
+    score: "Puntos",
+    best: "Best",
+    riders: "Riders",
+    air: "Hangin",
+    budget: "Pondo",
+    credits: "Points",
+    cardCount: (i, tot) => `Card ${i} / ${tot}`,
+    startTitle: "Biyahe Balance",
+    startDesc: "Mag-manage ng 12-card Philippine transport shift! Panatilihing above 0% ang Riders, Hangin, at Pondo habang nagmi-mint ng Game carbon points.",
+    startRules: `
+      <b>🎯 Paano ang Scoring at Balance:</b><br>
+      • <b>12 Shuffled Cards per Shift:</b> Mag-swipe Left o Right sa mga totoong PH commuter policy.<br>
+      • <b>Huwag Mag-0%:</b> Kapag bumagsak sa 0% ang <b>Riders</b>, <b>Hangin</b>, o <b>Pondo</b>, gridlock agad!<br>
+      • <b>Total Score Formula:</b> <code>(Credits × 10) + Avg Meter % + 150 Full-Shift Bonus</code>.
+    `,
+    startBtn: "▶ Simulan ang 12-Card Shift (2:30)",
+    playAgain: "Maglaro Ulit (New 12 Cards)",
+    helpTitle: "📘 Biyahe Balance — Rules at Scoring",
+    helpBody: `
+      <b>1. Layunin:</b> Tapusin ang lahat ng <b>12 randomized policy cards</b> nang hindi bumabagsak sa <b>0%</b> ang <b>Riders</b>, <b>Hangin</b>, o <b>Pondo</b>.<br><br>
+      <b>2. Game carbon points (🪙):</b> Nakaka-mint ka ng Game carbon points sa clean transit choices. May ilang cards na puwede mong <b>gastusin ang credits</b> para sa E-Jeep o fare promo!<br><br>
+      <b>3. Paano ang Puntos:</b><br>
+      • <b>Game carbon points:</b> 10 pts bawat credit na naipon<br>
+      • <b>Corridor Health:</b> Average ng Riders + Hangin + Pondo (hanggang 100 pts)<br>
+      • <b>Completion Bonus:</b> +150 pts kapag natapos mo ang buong 12 cards!
+    `,
+    helpResume: "▶ Ituloy ang Shift",
+    endWonTitle: "Tapos na ang Shift! Galing!",
+    endLostTitle: "Na-Gridlock ang Kalsada!",
+    endTimeTitle: "Ubos na ang Oras!",
+    endWonSub: "Napanatili mong maayos ang biyahe ng commuters sa buong 12 policy cards!",
+    endLostSub: "Bumagsak sa 0% ang isang meter kaya na-gridlock ang transport corridor."
+  }
+};
+
+const STPHBest = {
+  get(key) {
+    try {
+      const v = parseFloat(localStorage.getItem('stph.best.' + key));
+      return Number.isFinite(v) ? v : 0;
+    } catch (e) { return 0; }
+  },
+  update(key, val) {
+    const num = Number(val) || 0;
+    const prev = this.get(key);
+    if (num > prev) {
+      try { localStorage.setItem('stph.best.' + key, String(num)); } catch (e) {}
+      return num;
+    }
+    return prev;
+  }
+};
+
+let lang = "en";
+let deck = [];
+let state = { commuters: 50, air: 50, budget: 50, credits: 20, idx: 0, timeLeft: 150, timerId: null, co2: 0.42, completed: false };
+window.gamePaused = false;
+
+function computeScore(completedShift = false) {
+  const avgHealth = Math.round((state.commuters + state.air + state.budget) / 3);
+  const creditPts = state.credits * 10;
+  const bonus = completedShift ? 150 : 0;
+  return creditPts + avgHealth + bonus;
+}
+
+function buildShuffledDeck() {
+  const copy = [...SCENARIO_POOL];
+  for (let i = copy.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [copy[i], copy[j]] = [copy[j], copy[i]];
+  }
+  return copy.slice(0, CARDS_PER_SHIFT);
+}
+
+function toggleLang() {
+  lang = lang === "en" ? "taglish" : "en";
+  applyLanguage();
+  if (deck.length > 0 && state.idx < deck.length) {
+    renderCard();
+  }
+}
+
+function applyLanguage() {
+  const t = I18N[lang];
+  document.getElementById('langBtn').textContent = lang === "en" ? "EN / TAGLISH" : "TAGLISH / EN";
+  document.getElementById('lblScoreTop').textContent = t.score;
+  document.getElementById('lblBestTop').textContent = t.best;
+  document.getElementById('lblRiders').textContent = t.riders;
+  document.getElementById('lblAir').textContent = t.air;
+  document.getElementById('lblBudget').textContent = t.budget;
+  document.getElementById('lblCredits').textContent = t.credits;
+  document.getElementById('startTitle').textContent = t.startTitle;
+  document.getElementById('startDesc').textContent = t.startDesc;
+  document.getElementById('startRulesBox').innerHTML = t.startRules;
+  document.getElementById('startBtn').textContent = t.startBtn;
+  document.getElementById('playAgainBtn').textContent = t.playAgain;
+  document.getElementById('helpModalTitle').textContent = t.helpTitle;
+  document.getElementById('helpModalBody').innerHTML = t.helpBody;
+  document.getElementById('helpResumeBtn').textContent = t.helpResume;
+}
+
+function startGame() {
+  deck = buildShuffledDeck();
+  state = { commuters: 50, air: 50, budget: 50, credits: 20, idx: 0, timeLeft: 150, timerId: null, co2: 0.42, completed: false };
+  window.gamePaused = false;
+  document.getElementById('startScreen').classList.add('hidden');
+  document.getElementById('endScreen').classList.add('hidden');
+  hideReopenPill();
+  document.getElementById('timer').textContent = '02:30';
+  updateMeters();
+  renderCard();
+  clearInterval(state.timerId);
+  state.timerId = setInterval(() => {
+    if (window.gamePaused) return;
+    state.timeLeft--;
+    state.co2 += 0.01;
+    document.getElementById('tripCo2').textContent = state.co2.toFixed(2) + ' kg';
+    const m = String(Math.floor(Math.max(0, state.timeLeft) / 60)).padStart(2, '0');
+    const s = String(Math.max(0, state.timeLeft) % 60).padStart(2, '0');
+    document.getElementById('timer').textContent = `${m}:${s}`;
+    if (state.timeLeft <= 0) finishGame("time");
+  }, 1000);
+}
+
+function renderCard() {
+  if (state.idx >= deck.length) {
+    finishGame("won");
+    return;
+  }
+  const sc = deck[state.idx];
+  document.getElementById('cardTag').textContent = `${I18N[lang].cardCount(state.idx + 1, deck.length)} • ${sc.tag[lang]}`;
+  document.getElementById('cardEmoji').textContent = sc.emoji;
+  document.getElementById('cardTitle').textContent = sc.title[lang];
+  document.getElementById('cardDesc').textContent = sc.desc[lang];
+  document.getElementById('cardTip').textContent = "💡 " + sc.tip[lang];
+  document.getElementById('btnLeft').textContent = sc.leftText[lang];
+  document.getElementById('btnRight').textContent = sc.rightText[lang];
+}
+
+function choose(dir) {
+  if (state.idx >= deck.length) return;
+  const sc = deck[state.idx];
+  const eff = dir === 'left' ? sc.leftEffect : sc.rightEffect;
+  const fb = dir === 'left' ? sc.leftFeedback[lang] : sc.rightFeedback[lang];
+
+  state.commuters = Math.max(0, Math.min(100, state.commuters + eff.commuters));
+  state.air = Math.max(0, Math.min(100, state.air + eff.air));
+  state.budget = Math.max(0, Math.min(100, state.budget + eff.budget));
+  state.credits = Math.max(0, state.credits + eff.credits);
+
+  updateMeters();
+  showToast(fb);
+
+  const card = document.getElementById('card');
+  card.style.transform = dir === 'left' ? 'translateX(-40px) rotate(-4deg)' : 'translateX(40px) rotate(4deg)';
+  card.style.opacity = '0.4';
+
+  setTimeout(() => {
+    card.style.transform = 'none';
+    card.style.opacity = '1';
+    if (state.commuters <= 0 || state.air <= 0 || state.budget <= 0) {
+      finishGame("gridlock");
+      return;
+    }
+    state.idx++;
+    renderCard();
+  }, 230);
+}
+
+function updateMeters() {
+  setBar('commuters', state.commuters, '%');
+  setBar('air', state.air, '%');
+  setBar('budget', state.budget, '%');
+  setBar('credits', Math.min(100, state.credits * 1.4), '', state.credits);
+
+  const curScore = computeScore(false);
+  document.getElementById('liveScoreVal').textContent = curScore.toLocaleString();
+  const bestVal = STPHBest.update('biyahe_balance', curScore);
+  document.getElementById('bestScoreVal').textContent = bestVal.toLocaleString();
+}
+
+function setBar(key, pct, suffix, rawVal) {
+  const fill = document.getElementById('b-' + key);
+  const val = document.getElementById('v-' + key);
+  const box = document.getElementById('m-' + key);
+  fill.style.width = pct + '%';
+  fill.style.background = pct < 25 ? '#ef4444' : pct < 50 ? '#f59e0b' : '#10b981';
+  if (box && key !== 'credits') box.classList.toggle('warn-low', pct < 25);
+  val.textContent = (rawVal !== undefined ? rawVal : pct) + suffix;
+}
+
+function showToast(msg) {
+  const t = document.getElementById('toast');
+  t.textContent = msg;
+  t.classList.add('show');
+  clearTimeout(window.toastTimer);
+  window.toastTimer = setTimeout(() => t.classList.remove('show'), 2500);
+}
+
+window.getShareSummary = function() {
+  const finalPts = computeScore(state.completed);
+  return `⚖️ Biyahe Balance (STPH Parasol): Scored ${finalPts.toLocaleString()} pts (${state.credits} Game carbon points, ${state.air}% Clean Air, ${state.commuters}% Riders) across ${state.idx}/${deck.length} corridor policies! #SafeTravelPH #BiyaheGames`;
+};
+
+
+function toggleEndView(show, modalId) {
+  const modal = document.getElementById(modalId);
+  let pill = document.getElementById('reopenScorePill');
+  if (!pill) {
+    pill = document.createElement('button');
+    pill.id = 'reopenScorePill';
+    pill.type = 'button';
+    pill.textContent = '📊 Score Card';
+    pill.style.cssText = 'position:fixed;left:50%;bottom:16px;transform:translateX(-50%);z-index:55;background:#0B3B96;color:#fff;border:1.5px solid #F8D01E;border-radius:999px;padding:9px 16px;font:800 12px system-ui,sans-serif;box-shadow:0 6px 20px rgba(0,0,0,0.5);cursor:pointer;white-space:nowrap;';
+    document.body.appendChild(pill);
+  }
+  pill.onclick = () => toggleEndView(true, modalId);
+  if (modal) modal.classList.toggle('hidden', !show);
+  pill.style.display = show ? 'none' : 'block';
+}
+function hideReopenPill() {
+  const pill = document.getElementById('reopenScorePill');
+  if (pill) pill.style.display = 'none';
+}
+
+function finishGame(reasonKey) {
+  clearInterval(state.timerId);
+  const t = I18N[lang];
+  const won = reasonKey === "won" && state.commuters > 0 && state.air > 0 && state.budget > 0;
+  state.completed = won;
+  const cardsDone = won ? deck.length : Math.min(deck.length, state.idx + 1);
+  const finalScore = computeScore(won);
+  const allTimeBest = STPHBest.update('biyahe_balance', finalScore);
+  document.getElementById('liveScoreVal').textContent = finalScore.toLocaleString();
+  document.getElementById('bestScoreVal').textContent = allTimeBest.toLocaleString();
+
+  const end = document.getElementById('endScreen');
+  end.classList.remove('hidden');
+  document.getElementById('endEmoji').textContent = won ? '🌿🏆' : '🌫️⚠️';
+  document.getElementById('endTitle').textContent =
+    won ? t.endWonTitle : (reasonKey === "time" ? t.endTimeTitle : t.endLostTitle);
+  document.getElementById('endSubtitle').textContent = won ? t.endWonSub : t.endLostSub;
+
+  const avgHealth = Math.round((state.commuters + state.air + state.budget) / 3);
+  document.getElementById('endSummary').innerHTML = `
+    <b>Corridor Shift Breakdown:</b><br>
+    • Cards Survived: <b>${cardsDone} / ${deck.length}</b> ${won ? '(+150 Completion Bonus!)' : ''}<br>
+    • Corridor Health Avg: <b>${avgHealth}%</b> (Riders ${state.commuters}%, Air ${state.air}%, Budget ${state.budget}%)<br>
+    • Game carbon points Banked: <b>${state.credits} 🪙</b> (×10 = <b>${state.credits * 10} pts</b>)<br>
+    • Total Shift Score: <b style="color:#38bdf8;font-size:14px;">${finalScore.toLocaleString()} pts</b> (All-Time Best: <b style="color:#fbbf24;">${allTimeBest.toLocaleString()}</b>)
+  `;
+}
+
+function openHelp() {
+  window.gamePaused = true;
+  document.getElementById('helpModal').style.display = 'flex';
+}
+function closeHelp() {
+  window.gamePaused = false;
+  document.getElementById('helpModal').style.display = 'none';
+}
+
+// Init
+applyLanguage();
+document.getElementById('bestScoreVal').textContent = STPHBest.get('biyahe_balance').toLocaleString();
+
+// Touch swipe support
+let touchStartX = 0;
+const cardEl = document.getElementById('card');
+cardEl.addEventListener('touchstart', e => { touchStartX = e.changedTouches[0].screenX; }, {passive: true});
+cardEl.addEventListener('touchend', e => {
+  const dx = e.changedTouches[0].screenX - touchStartX;
+  if (dx < -50) choose('left');
+  else if (dx > 50) choose('right');
+}, {passive: true});
+
+const STPHShare = {
+  url: "https://safetravelph.org/virtual-games",
+  toast(msg) {
+    let el = document.getElementById("stphShareToast");
+    if (!el) {
+      el = document.createElement("div");
+      el.id = "stphShareToast";
+      el.style.cssText = "position:fixed;left:50%;bottom:22px;transform:translateX(-50%);background:#0B3B96;color:#fff;border:1.5px solid #F8D01E;padding:9px 16px;border-radius:999px;font:700 12px system-ui,sans-serif;z-index:9999;box-shadow:0 8px 24px rgba(0,0,0,0.45);transition:opacity 0.2s;";
+      document.body.appendChild(el);
+    }
+    el.textContent = msg;
+    el.style.opacity = "1";
+    clearTimeout(el._t);
+    el._t = setTimeout(() => { el.style.opacity = "0"; }, 2200);
+  },
+  shareScreenshot(customText) {
+    const text = customText || (typeof window.getShareSummary === "function" ? window.getShareSummary() : "Check out my SafeTravelPH Biyahe Games score! #SafeTravelPH #BiyaheGames");
+    if (window.ParasolShare && typeof window.ParasolShare.shareResultWithScreenshot === "function") {
+      window.ParasolShare.shareResultWithScreenshot(text, this.url);
+    } else if (navigator.share) {
+      navigator.share({ title: "SafeTravelPH Biyahe Games", text: text, url: this.url }).catch(() => {});
+    } else {
+      this.copyLink(text);
+      this.toast("Browser mode: Score & link copied!");
+    }
+  },
+  copyLink(customText) {
+    const text = customText || (typeof window.getShareSummary === "function" ? window.getShareSummary() : "Play SafeTravelPH Biyahe Games!");
+    const payload = `${text}\n${this.url}`;
+    if (window.ParasolShare && typeof window.ParasolShare.copyLink === "function") {
+      window.ParasolShare.copyLink(this.url, text);
+      this.toast("🔗 Link & score copied!");
+      return;
+    }
+    const done = (ok) => this.toast(ok ? "🔗 Link & score copied!" : "Copy failed — screenshot this screen!");
+    if (navigator.clipboard && window.isSecureContext) {
+      navigator.clipboard.writeText(payload).then(() => done(true), () => this._legacyCopy(payload, done));
+    } else {
+      this._legacyCopy(payload, done);
+    }
+  },
+  _legacyCopy(text, done) {
+    try {
+      const ta = document.createElement("textarea");
+      ta.value = text;
+      ta.style.position = "fixed";
+      ta.style.opacity = "0";
+      document.body.appendChild(ta);
+      ta.select();
+      const ok = document.execCommand("copy");
+      ta.remove();
+      done(ok);
+    } catch (e) { done(false); }
+  }
+};
+</script>
+</body>
+</html>

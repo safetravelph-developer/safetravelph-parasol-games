@@ -1,0 +1,870 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>Eco-Pulse: 2-Thumb Transit Co-Pilot — SafeTravelPH</title>
+<style>
+  * { box-sizing: border-box; user-select: none; -webkit-tap-highlight-color: transparent; }
+  html, body {
+    margin: 0; padding: 0; height: 100%; overflow: hidden;
+  }
+  body {
+    font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+    background: #080d18; color: #f8fafc;
+    display: flex; justify-content: center; align-items: stretch;
+    height: 100vh; height: 100dvh;
+  }
+  #app {
+    width: 100%; max-width: 430px;
+    height: 100%; max-height: 760px; margin: auto;
+    background: #0f172a; border: 1px solid #1e293b; border-radius: 18px;
+    display: flex; flex-direction: column; padding: 8px 10px calc(10px + env(safe-area-inset-bottom, 0px));
+    position: relative; overflow: hidden;
+    box-shadow: 0 20px 55px rgba(0,0,0,0.65);
+  }
+  header {
+    display: flex; justify-content: space-between; align-items: center; padding-bottom: 5px; gap: 6px; flex-shrink: 0;
+  }
+  .badge {
+    background: rgba(16,185,129,0.16); color: #34d399; padding: 4px 10px;
+    border-radius: 999px; font-size: 11px; font-weight: 800; letter-spacing: 0.02em;
+  }
+  .hdr-right { display: flex; align-items: center; gap: 5px; }
+  .hdr-btn {
+    background: #1e293b; color: #f8fafc; border: 1px solid #334155;
+    border-radius: 8px; padding: 4px 8px; font-size: 11px; font-weight: 800; cursor: pointer;
+  }
+  .timer { font-weight: 900; color: #fbbf24; font-size: 14px; font-variant-numeric: tabular-nums; }
+
+  .hud {
+    display: grid; grid-template-columns: repeat(4, 1fr); gap: 5px; margin-bottom: 5px; flex-shrink: 0;
+  }
+  .hud-box {
+    background: #1e293b; border: 1px solid #293548; border-radius: 9px; padding: 4px 5px; text-align: center;
+  }
+  .hud-box small { display: block; font-size: 9.5px; color: #94a3b8; text-transform: uppercase; font-weight: 700; }
+  .hud-box b { font-size: 13.5px; font-variant-numeric: tabular-nums; }
+
+  .sub-hud {
+    display: flex; justify-content: space-between; align-items: center;
+    background: #131c31; border: 1px solid #243049; border-radius: 8px;
+    padding: 4px 9px; font-size: 10.5px; color: #94a3b8; margin-bottom: 5px; flex-shrink: 0;
+  }
+  .combo-pill {
+    background: rgba(250, 204, 21, 0.16); color: #facc15; border: 1px solid rgba(250, 204, 21, 0.4);
+    padding: 1px 8px; border-radius: 999px; font-weight: 900; font-size: 11px;
+  }
+
+  #waveWrap {
+    flex: 1 1 auto; position: relative; border-radius: 14px; overflow: hidden;
+    background: radial-gradient(circle at 50% 30%, #16233d 0%, #090e1a 100%);
+    border: 1.5px solid #334155; min-height: 140px;
+  }
+  canvas { width: 100%; height: 100%; display: block; }
+
+  .zone-legend {
+    position: absolute; top: 7px; left: 8px; right: 8px;
+    display: flex; justify-content: space-between; font-size: 9.5px; pointer-events: none;
+  }
+  .zone-pill {
+    padding: 2px 7px; border-radius: 999px; font-weight: 800;
+    background: rgba(9,14,26,0.82); border: 1px solid rgba(255,255,255,0.08);
+  }
+
+  .event-banner {
+    position: absolute; bottom: 6px; left: 6px; right: 6px;
+    background: rgba(15, 23, 42, 0.92); border: 1px solid #38bdf8;
+    border-radius: 8px; padding: 4px 8px; font-size: 10.5px; color: #e2e8f0;
+    text-align: center; pointer-events: none; font-weight: 700;
+    white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+  }
+
+  /* 2-Thumb Arcade Deck */
+  .thumb-deck {
+    display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 6px; flex-shrink: 0;
+  }
+  .thumb-cluster {
+    background: #162036; border: 1.5px solid #293652; border-radius: 14px;
+    padding: 6px; display: flex; flex-direction: column; gap: 4px;
+  }
+  .cluster-label {
+    font-size: 9px; font-weight: 800; text-transform: uppercase;
+    letter-spacing: 0.04em; color: #94a3b8; text-align: center;
+  }
+  .pedal-row {
+    display: grid; grid-template-columns: 1fr 1.12fr; gap: 5px;
+  }
+  .t-btn {
+    height: 50px; min-height: 48px; border-radius: 11px; border: 1.5px solid #334155;
+    background: #0f172a; color: #f8fafc; font-weight: 900; font-size: 11.5px;
+    cursor: pointer; display: flex; flex-direction: column; align-items: center;
+    justify-content: center; gap: 1px; line-height: 1.1; touch-action: manipulation;
+    transition: transform 0.08s, background 0.12s, border-color 0.12s;
+  }
+  .t-btn small { font-size: 9px; font-weight: 700; opacity: 0.8; }
+  .t-btn:active, .t-btn.pressed { transform: scale(0.95); }
+
+  .btn-brake { border-color: #f59e0b; color: #fde68a; background: rgba(245,158,11,0.12); }
+  .btn-brake.pressed { background: #f59e0b; color: #451a03; }
+
+  .btn-accel { border-color: #10b981; color: #a7f3d0; background: rgba(16,185,129,0.14); }
+  .btn-accel.pressed { background: #10b981; color: #064e3b; }
+
+  .btn-shield { border-color: #38bdf8; color: #bae6fd; background: rgba(56,189,248,0.14); }
+  .btn-shield.ready-alert {
+    border-color: #ef4444; background: rgba(239,68,68,0.28); color: #ffffff;
+    box-shadow: 0 0 14px rgba(239,68,68,0.55);
+  }
+  .btn-shield:active { background: #38bdf8; color: #082f49; }
+
+  .btn-board { border-color: #a855f7; color: #e9d5ff; background: rgba(168,85,247,0.14); }
+  .btn-board.bay-ready {
+    border-color: #10b981; background: rgba(16,185,129,0.28); color: #ffffff;
+    box-shadow: 0 0 14px rgba(16,185,129,0.55);
+  }
+  .btn-board:active { background: #10b981; color: #064e3b; }
+
+  /* Start & End Screens */
+  .screen {
+    position: absolute; inset: 0; background: #0f172a; padding: 20px 18px;
+    display: flex; flex-direction: column; justify-content: space-between; text-align: center; z-index: 30;
+    overflow-y: auto;
+  }
+  .hidden { display: none !important; }
+  .thumb-guide {
+    display: grid; grid-template-columns: 1fr 1fr; gap: 8px; text-align: left;
+  }
+  .tg-card {
+    background: #1e293b; border: 1px solid #334155; border-radius: 13px; padding: 10px;
+    font-size: 11.5px; line-height: 1.4; color: #cbd5e1;
+  }
+  .tg-card b { display: block; color: #38bdf8; font-size: 12px; margin-bottom: 3px; }
+  .btn-primary {
+    background: #10b981; color: #064e3b; border: none; padding: 14px;
+    border-radius: 13px; font-weight: 900; font-size: 15px; cursor: pointer; width: 100%;
+  }
+</style>
+<script src="lifecycle.js"></script><link rel="stylesheet" href="mobile.css"></head>
+<body>
+<div id="app">
+  <header>
+    <div class="badge">⚡ ECO-PULSE • 2-THUMB RUN</div>
+    <div class="hdr-right">
+      <button class="hdr-btn" id="langBtn" onclick="toggleLang()">EN / TAGLISH</button>
+      <button class="hdr-btn" onclick="openHelp()" title="How to Play">❓</button>
+      <div class="timer" id="timer">02:00</div>
+    </div>
+  </header>
+
+  <div class="hud">
+    <div class="hud-box"><small id="lblSpeed">Speed</small><b id="speedVal" style="color:#34d399;">32 km/h</b></div>
+    <div class="hud-box"><small id="lblRiders">Onboard</small><b id="ridersVal" style="color:#38bdf8;">24 pax</b></div>
+    <div class="hud-box"><small id="lblCredits">Points</small><b id="creditsVal" style="color:#fbbf24;">0.00 🪙</b></div>
+    <div class="hud-box"><small id="lblBest">Best</small><b id="bestEcoVal" style="color:#facc15;">0.00 🪙</b></div>
+  </div>
+
+  <div class="sub-hud">
+    <span><span id="lblFlow">Eco-Flow</span>: <b id="flowPct" style="color:#34d399;">100%</b></span>
+    <span class="combo-pill" id="comboPill">1.0× COMBO</span>
+    <span><span id="lblDist">Dist</span>: <b id="distVal" style="color:#e2e8f0;">0.00 km</b></span>
+  </div>
+
+  <div id="waveWrap">
+    <div class="zone-legend">
+      <span class="zone-pill" style="color:#34d399;">🌿 Stay Inside Green Wave</span>
+      <span class="zone-pill" style="color:#fca5a5;">⚠️ Shield Hazards</span>
+      <span class="zone-pill" style="color:#e9d5ff;">🚏 Slow at Bays</span>
+    </div>
+    <canvas id="waveCanvas"></canvas>
+    <div class="event-banner" id="statusBar">
+      Hold <b>ACCEL / BRAKE</b> (Left Thumb) to ride the green wave; tap <b>SHIELD / BOARD</b> (Right Thumb)!
+    </div>
+  </div>
+
+  <!-- 2-Thumb Controller Deck -->
+  <div class="thumb-deck">
+    <div class="thumb-cluster">
+      <div class="cluster-label" id="lblLeftThumb">👈 Left Thumb • Speed</div>
+      <div class="pedal-row">
+        <button type="button" class="t-btn btn-brake" id="btnBrake">
+          🛑<span>BRAKE</span><small>Hold</small>
+        </button>
+        <button type="button" class="t-btn btn-accel" id="btnAccel">
+          ⚡<span>ACCEL</span><small>Hold</small>
+        </button>
+      </div>
+    </div>
+
+    <div class="thumb-cluster">
+      <div class="cluster-label" id="lblRightThumb">👉 Right Thumb • Action</div>
+      <div class="pedal-row">
+        <button type="button" class="t-btn btn-shield" id="btnShield" onclick="triggerShield()">
+          🛡️<span>SHIELD</span><small>Cut-In</small>
+        </button>
+        <button type="button" class="t-btn btn-board" id="btnBoard" onclick="triggerBoard()">
+          🚏<span>BOARD</span><small>&lt;15 km/h</small>
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Clean, Action-Focused Start Screen (No Hook Jargon) -->
+  <div class="screen" id="startScreen">
+    <div>
+      <div style="font-size:44px;line-height:1;">⚡🚌🎮</div>
+      <h1 style="margin:8px 0 4px;font-size:24px;" id="startTitle">Eco-Pulse</h1>
+      <p style="color:#94a3b8;font-size:13px;line-height:1.45;margin:0;" id="startDesc">
+        A high-focus <b>2-thumb transit rhythm &amp; reflex challenge</b>. Ride the shifting green eco-wave through city traffic, shield sudden cut-ins, and pick up commuters at loading bays!
+      </p>
+    </div>
+
+    <div class="thumb-guide" id="startThumbGuide">
+      <div class="tg-card">
+        <b>👈 Left Thumb: Speed Wave</b>
+        Hold <b>ACCEL</b> or <b>BRAKE</b> to keep your bus locked inside the moving green target band and build up to a <b>4.0× Combo</b>.
+      </div>
+      <div class="tg-card">
+        <b>👉 Right Thumb: Reflexes</b>
+        Tap <b>SHIELD</b> right before hitting traffic hazards (⚠️), and slow below <b>15 km/h</b> at Loading Bays (🚏) to tap <b>BOARD</b> for +pax!
+      </div>
+    </div>
+
+    <div style="background:#1e293b;border:1px solid #334155;border-radius:12px;padding:10px 12px;font-size:12px;color:#a7f3d0;text-align:left;line-height:1.45;" id="startGoalBox">
+      🏆 <b>How to Score Big:</b> More onboard passengers + higher speed-wave combo = faster <b>Game carbon point (🪙)</b> minting every second!
+    </div>
+
+    <button class="btn-primary" id="startBtn" onclick="startGame()">▶ Start 2-Thumb Eco Run (2:00)</button>
+  </div>
+
+  <!-- End Screen -->
+  <div class="screen hidden" id="endScreen" style="justify-content:center;">
+    <div style="font-size:46px;">🏅🌿</div>
+    <h2 style="margin:8px 0 4px;" id="endTitle">Eco-Driving Run Complete!</h2>
+    <p style="color:#94a3b8;font-size:12.5px;margin:0;" id="endSubtitle">Your 2-thumb smoothness and boarding efficiency minimized emissions.</p>
+    <div style="background:#1e293b;border:1px solid #334155;padding:13px;border-radius:14px;text-align:left;font-size:12.5px;line-height:1.6;margin:12px 0;" id="endStats"></div>
+    <div style="display:grid;grid-template-columns:1.25fr 1fr;gap:8px;width:100%;margin-top:6px;">
+      <button type="button" onclick="STPHShare.shareScreenshot()" style="min-height:42px;border-radius:11px;border:none;background:#0B3B96;color:#ffffff;font-weight:800;font-size:12.5px;cursor:pointer;">📤 Share Screenshot</button>
+      <button type="button" onclick="STPHShare.copyLink()" style="min-height:42px;border-radius:11px;border:1.5px solid #38bdf8;background:rgba(56,189,248,0.14);color:#7dd3fc;font-weight:800;font-size:12.5px;cursor:pointer;">🔗 Copy Link</button>
+    </div>
+    <button type="button" onclick="toggleEndView(false, 'endScreen')" style="min-height:42px;border-radius:11px;border:1.5px solid #94a3b8;background:#1e293b;color:#f8fafc;font-weight:800;font-size:12.5px;cursor:pointer;width:100%;margin-top:8px;">👀 View Final Screen</button>
+    <button class="btn-primary" id="playAgainBtn" onclick="startGame()">▶ Play Another Run</button>
+  </div>
+</div>
+
+<!-- Mid-Game Rules Modal -->
+<div id="helpModal" style="display:none;position:fixed;inset:0;background:rgba(15,23,42,0.94);z-index:60;justify-content:center;align-items:center;padding:20px;">
+  <div style="max-width:380px;width:100%;background:#1e293b;border:1px solid #334155;border-radius:18px;padding:20px;text-align:left;color:#f8fafc;">
+    <h3 style="margin:0 0 8px;font-size:18px;" id="helpTitle">📘 Eco-Pulse — 2-Thumb Controls</h3>
+    <div style="font-size:12.5px;color:#cbd5e1;line-height:1.5;" id="helpBody"></div>
+    <button onclick="closeHelp()" id="helpResumeBtn" style="width:100%;margin-top:14px;padding:12px;border:none;border-radius:12px;background:#10b981;color:#064e3b;font-weight:800;font-size:14px;cursor:pointer;">▶ Resume Run</button>
+  </div>
+</div>
+
+<script>
+const STPHBest = {
+  get(key) {
+    try {
+      const v = parseFloat(localStorage.getItem('stph.best.' + key));
+      return Number.isFinite(v) ? v : 0;
+    } catch (e) { return 0; }
+  },
+  update(key, val) {
+    const num = Number(val) || 0;
+    const prev = this.get(key);
+    if (num > prev) {
+      try { localStorage.setItem('stph.best.' + key, String(num)); } catch (e) {}
+      return num;
+    }
+    return prev;
+  }
+};
+
+const I18N = {
+  en: {
+    speed: "Speed",
+    onboard: "Onboard",
+    credits: "Points",
+    best: "Best",
+    flow: "Eco-Flow",
+    dist: "Dist",
+    leftThumb: "👈 Left Thumb • Speed",
+    rightThumb: "👉 Right Thumb • Action",
+    startTitle: "Eco-Pulse",
+    startDesc: "A high-focus <b>2-thumb transit rhythm &amp; reflex challenge</b>. Ride the shifting green eco-wave through city traffic, shield sudden cut-ins, and pick up commuters at loading bays!",
+    startGuide: `
+      <div class="tg-card">
+        <b>👈 Left Thumb: Speed Wave</b>
+        Hold <b>ACCEL</b> or <b>BRAKE</b> to keep your bus locked inside the moving green target band and build up to a <b>4.0× Combo</b>.
+      </div>
+      <div class="tg-card">
+        <b>👉 Right Thumb: Reflexes</b>
+        Tap <b>SHIELD</b> right before hitting traffic hazards (⚠️), and slow below <b>15 km/h</b> at Loading Bays (🚏) to tap <b>BOARD</b> for +pax!
+      </div>
+    `,
+    startGoal: "🏆 <b>How to Score Big:</b> More onboard passengers + higher speed-wave combo = faster <b>Game carbon point (🪙)</b> minting every second!",
+    startBtn: "▶ Start 2-Thumb Eco Run (2:00)",
+    playAgain: "▶ Play Another Run",
+    helpTitle: "📘 Eco-Pulse — 2-Thumb Controls",
+    helpBody: `
+      • <b>Left Thumb (BRAKE / ACCEL):</b> Keep the bus icon inside the glowing green target speed ribbon. Staying locked in builds your multiplier up to <b>4.0×</b>.<br><br>
+      • <b>Right Thumb — SHIELD (🛡️):</b> When a red hazard (⚠️) approaches the bus, tap <b>SHIELD</b> inside the target zone to absorb hard braking and earn <b>+0.40 Credits</b>.<br><br>
+      • <b>Right Thumb — BOARD (🚏):</b> When a purple Loading Bay (🚏) reaches the bus, brake below <b>15 km/h</b> and tap <b>BOARD</b> to pick up +4 commuters!
+    `,
+    helpResume: "▶ Resume Run"
+  },
+  taglish: {
+    speed: "Bilis",
+    onboard: "Pasahero",
+    credits: "Points",
+    best: "Best",
+    flow: "Smoothness",
+    dist: "Layo",
+    leftThumb: "👈 Kaliwang Hinlalaki • Bilis",
+    rightThumb: "👉 Kanang Hinlalaki • Aksyon",
+    startTitle: "Eco-Pulse",
+    startDesc: "Isang mabilis na <b>2-thumb transit rhythm &amp; reflex game</b>. Sundan ang gumagalaw na green eco-wave sa traffic, i-shield ang biglaang cut-in, at magsakay sa loading bays!",
+    startGuide: `
+      <div class="tg-card">
+        <b>👈 Kaliwang Thumb: Speed Wave</b>
+        I-hold ang <b>ACCEL</b> o <b>BRAKE</b> para manatili sa loob ng green speed band at umabot sa <b>4.0× Combo</b>.
+      </div>
+      <div class="tg-card">
+        <b>👉 Kanang Thumb: Reflexes</b>
+        Pindutin ang <b>SHIELD</b> bago tumama sa hazard (⚠️), at mag-slow down below <b>15 km/h</b> sa Loading Bay (🚏) para mag-<b>BOARD</b> ng pasahero!
+      </div>
+    `,
+    startGoal: "🏆 <b>Paano Dumami ang Score:</b> Mas maraming pasahero + mataas na speed-wave combo = mas mabilis na <b>Game carbon points (🪙)</b> bawat segundo!",
+    startBtn: "▶ Simulan ang 2-Thumb Run (2:00)",
+    playAgain: "▶ Maglaro Ulit",
+    helpTitle: "📘 Eco-Pulse — 2-Thumb Controls",
+    helpBody: `
+      • <b>Kaliwang Thumb (BRAKE / ACCEL):</b> Panatilihin ang bus sa loob ng gumagalaw na green speed band para umakyat ang combo hanggang <b>4.0×</b>.<br><br>
+      • <b>Kanang Thumb — SHIELD (🛡️):</b> Kapag may paparating na red hazard (⚠️), pindutin ang <b>SHIELD</b> sa tamang tiyempo para makaiwas sa hard brake (+0.40 Credits).<br><br>
+      • <b>Kanang Thumb — BOARD (🚏):</b> Kapag tumapat ang Loading Bay (🚏) sa bus, mag-brake below <b>15 km/h</b> at pindutin ang <b>BOARD</b> para magsakay ng +4 pax!
+    `,
+    helpResume: "▶ Ituloy ang Run"
+  }
+};
+
+let lang = "en";
+let speed = 32;
+let riders = 24;
+let credits = 0;
+let distanceKm = 0;
+let combo = 1.0;
+let maxCombo = 1.0;
+let inBandTicks = 0;
+let totalTicks = 0;
+let spikesShielded = 0;
+let stopsServed = 0;
+let timeLeft = 120;
+let running = false;
+window.gamePaused = false;
+
+let accelHeld = false;
+let brakeHeld = false;
+
+let wavePhase = 0;
+let speedHistory = new Array(55).fill(32);
+let targetHistory = new Array(55).fill(32);
+let events = []; // { type: 'hazard' | 'bay', xNorm: 1.05, resolved: false }
+let spawnCooldown = 2.2;
+let shieldFlash = 0;
+let lastFrameTime = 0;
+let secondAccumulator = 0;
+
+const canvas = document.getElementById('waveCanvas');
+const ctx = canvas.getContext('2d');
+
+function resizeCanvas() {
+  const rect = canvas.parentElement.getBoundingClientRect();
+  const dpr = window.devicePixelRatio || 1;
+  canvas.width = rect.width * dpr;
+  canvas.height = rect.height * dpr;
+  ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+}
+window.addEventListener('resize', resizeCanvas);
+
+
+function toggleLang() {
+  lang = lang === "en" ? "taglish" : "en";
+  applyLang();
+}
+
+function applyLang() {
+  const t = I18N[lang];
+  document.getElementById('langBtn').textContent = lang === "en" ? "EN / TAGLISH" : "TAGLISH / EN";
+  document.getElementById('lblSpeed').textContent = t.speed;
+  document.getElementById('lblRiders').textContent = t.onboard;
+  document.getElementById('lblCredits').textContent = t.credits;
+  document.getElementById('lblBest').textContent = t.best;
+  document.getElementById('lblFlow').textContent = t.flow;
+  document.getElementById('lblDist').textContent = t.dist;
+  document.getElementById('lblLeftThumb').textContent = t.leftThumb;
+  document.getElementById('lblRightThumb').textContent = t.rightThumb;
+  document.getElementById('startTitle').textContent = t.startTitle;
+  document.getElementById('startDesc').innerHTML = t.startDesc;
+  document.getElementById('startThumbGuide').innerHTML = t.startGuide;
+  document.getElementById('startGoalBox').innerHTML = t.startGoal;
+  document.getElementById('startBtn').textContent = t.startBtn;
+  document.getElementById('playAgainBtn').textContent = t.playAgain;
+  document.getElementById('helpTitle').textContent = t.helpTitle;
+  document.getElementById('helpBody').innerHTML = t.helpBody;
+  document.getElementById('helpResumeBtn').textContent = t.helpResume;
+}
+
+// Bind Left-Thumb Hold Pedals (Touch + Mouse + Keyboard)
+function bindHoldButton(btnId, onChange) {
+  const el = document.getElementById(btnId);
+  const start = (e) => { e.preventDefault(); el.classList.add('pressed'); onChange(true); };
+  const end = (e) => { e.preventDefault(); el.classList.remove('pressed'); onChange(false); };
+  el.addEventListener('pointerdown', start);
+  el.addEventListener('pointerup', end);
+  el.addEventListener('pointerleave', end);
+  el.addEventListener('pointercancel', end);
+}
+bindHoldButton('btnAccel', v => { accelHeld = v; });
+bindHoldButton('btnBrake', v => { brakeHeld = v; });
+
+window.addEventListener('keydown', e => {
+  if (e.key === 'ArrowUp' || e.key === 'w' || e.key === 'W') accelHeld = true;
+  if (e.key === 'ArrowDown' || e.key === 's' || e.key === 'S') brakeHeld = true;
+  if (e.key === ' ' || e.key === 'j' || e.key === 'J') triggerShield();
+  if (e.key === 'Enter' || e.key === 'k' || e.key === 'K') triggerBoard();
+});
+window.addEventListener('keyup', e => {
+  if (e.key === 'ArrowUp' || e.key === 'w' || e.key === 'W') accelHeld = false;
+  if (e.key === 'ArrowDown' || e.key === 's' || e.key === 'S') brakeHeld = false;
+});
+
+function getTargetSpeedAt(phase) {
+  // Smooth multi-sine corridor speed profile (oscillates between ~18 and ~48 km/h)
+  const base = 32 + 11 * Math.sin(phase * 0.85) + 5 * Math.cos(phase * 1.9);
+  return Math.max(15, Math.min(52, base));
+}
+
+function triggerShield() {
+  if (!running || window.gamePaused) return;
+  shieldFlash = 0.35;
+  // Check if a hazard is in the action zone (xNorm between 0.14 and 0.44)
+  const targetHaz = events.find(ev => ev.type === 'hazard' && !ev.resolved && ev.xNorm >= 0.12 && ev.xNorm <= 0.46);
+  if (targetHaz) {
+    targetHaz.resolved = true;
+    spikesShielded++;
+    combo = Math.min(4.0, +(combo + 0.5).toFixed(1));
+    maxCombo = Math.max(maxCombo, combo);
+    const bonus = +(0.40 * (riders / 24)).toFixed(2);
+    credits += bonus;
+    setStatus(`🛡️ <b>Regen Shield Hit!</b> Cut-in absorbed smoothly (+${bonus.toFixed(2)} 🪙 · ${combo.toFixed(1)}× Combo)`);
+  } else {
+    // Early/empty shield drains a tiny bit of combo if spammed
+    combo = Math.max(1.0, +(combo - 0.2).toFixed(1));
+    setStatus(`🛡️ Shield pulsed early — wait until a ⚠️ hazard enters the bus zone!`);
+  }
+}
+
+function triggerBoard() {
+  if (!running || window.gamePaused) return;
+  const targetBay = events.find(ev => ev.type === 'bay' && !ev.resolved && ev.xNorm >= 0.12 && ev.xNorm <= 0.48);
+  if (!targetBay) {
+    setStatus(`🚏 No Loading Bay at the bus right now — watch for purple 🚏 markers!`);
+    return;
+  }
+  if (speed > 16) {
+    setStatus(`⚠️ Too fast (${Math.round(speed)} km/h)! Hold <b>BRAKE</b> below 15 km/h to board riders!`);
+    return;
+  }
+  targetBay.resolved = true;
+  stopsServed++;
+  const added = Math.min(5, 60 - riders);
+  riders += added;
+  const bonus = +(0.35 * combo).toFixed(2);
+  credits += bonus;
+  setStatus(`🚏 <b>+${added} Riders Boarded (${riders} pax)!</b> Higher load boosts every km (+${bonus.toFixed(2)} 🪙)`);
+}
+
+function setStatus(html) {
+  document.getElementById('statusBar').innerHTML = html;
+}
+
+function startGame() {
+  resizeCanvas();
+  speed = 32;
+  riders = 24;
+  credits = 0;
+  distanceKm = 0;
+  combo = 1.0;
+  maxCombo = 1.0;
+  inBandTicks = 0;
+  totalTicks = 0;
+  spikesShielded = 0;
+  stopsServed = 0;
+  timeLeft = 120;
+  accelHeld = false;
+  brakeHeld = false;
+  wavePhase = 0;
+  speedHistory = new Array(55).fill(32);
+  targetHistory = Array.from({ length: 55 }, (_, i) => getTargetSpeedAt((i - 54) * 0.08));
+  events = [];
+  spawnCooldown = 2.0;
+  shieldFlash = 0;
+  secondAccumulator = 0;
+  running = true;
+  window.gamePaused = false;
+
+  document.getElementById('startScreen').classList.add('hidden');
+  document.getElementById('endScreen').classList.add('hidden');
+  hideReopenPill();
+  document.getElementById('timer').textContent = '02:00';
+  updateHud();
+
+  lastFrameTime = performance.now();
+  requestAnimationFrame(loop);
+}
+
+function loop(now) {
+  if (!running) return;
+  const dt = Math.min(0.08, (now - lastFrameTime) / 1000);
+  lastFrameTime = now;
+
+  if (!window.gamePaused) {
+    updateSimulation(dt);
+    drawScene();
+  }
+  requestAnimationFrame(loop);
+}
+
+function updateSimulation(dt) {
+  // 1. Update bus speed from left-thumb pedals (100% offline)
+  {
+    if (accelHeld && !brakeHeld) {
+      speed += 28 * dt;
+    } else if (brakeHeld && !accelHeld) {
+      speed -= 36 * dt;
+    } else {
+      // Gentle natural rolling resistance / cruise coast
+      speed -= 3.2 * dt;
+    }
+    speed = Math.max(0, Math.min(72, speed));
+  }
+
+  // 2. Advance target wave & history
+  wavePhase += dt * 1.35;
+  const targetSpd = getTargetSpeedAt(wavePhase);
+
+  // If a loading bay is right at the bus, dip the target ribbon down so slowing to board feels natural
+  const nearBay = events.find(ev => ev.type === 'bay' && !ev.resolved && ev.xNorm >= 0.14 && ev.xNorm <= 0.45);
+  const effectiveTarget = nearBay ? 10 : targetSpd;
+
+  secondAccumulator += dt;
+  if (secondAccumulator >= 0.12) {
+    secondAccumulator = 0;
+    speedHistory.push(speed);
+    speedHistory.shift();
+    targetHistory.push(effectiveTarget);
+    targetHistory.shift();
+
+    totalTicks++;
+    const diff = Math.abs(speed - effectiveTarget);
+    if (diff <= 7.5) {
+      inBandTicks++;
+      combo = Math.min(4.0, +(combo + 0.04).toFixed(2));
+      maxCombo = Math.max(maxCombo, combo);
+    } else if (diff > 13) {
+      combo = Math.max(1.0, +(combo - 0.08).toFixed(2));
+    }
+  }
+
+  // 3. Spawn & advance hazards / loading bays
+  spawnCooldown -= dt;
+  if (spawnCooldown <= 0) {
+    const isBay = Math.random() < 0.36;
+    events.push({
+      type: isBay ? 'bay' : 'hazard',
+      xNorm: 1.06,
+      resolved: false
+    });
+    spawnCooldown = 3.2 + Math.random() * 1.4;
+  }
+
+  const scrollSpeed = 0.23 + (speed / 260);
+  let hazardReady = false;
+  let bayReady = false;
+
+  events.forEach(ev => {
+    ev.xNorm -= scrollSpeed * dt;
+    if (!ev.resolved) {
+      if (ev.type === 'hazard' && ev.xNorm >= 0.14 && ev.xNorm <= 0.45) hazardReady = true;
+      if (ev.type === 'bay' && ev.xNorm >= 0.14 && ev.xNorm <= 0.48) bayReady = true;
+
+      // Hazard collision at bus X (~0.24)
+      if (ev.type === 'hazard' && ev.xNorm < 0.16) {
+        ev.resolved = true;
+        speed = Math.max(4, speed - 18);
+        combo = 1.0;
+        credits = Math.max(0, credits - 0.25);
+        setStatus(`💥 <b>Unshielded Cut-In!</b> Hard brake spiked fuel burn (-0.25 🪙 · Combo reset)`);
+      }
+      // Missed bay
+      if (ev.type === 'bay' && ev.xNorm < 0.12) {
+        ev.resolved = true;
+        setStatus(`🚏 Passed Loading Bay — brake below 15 km/h next time to board commuters!`);
+      }
+    }
+  });
+  events = events.filter(ev => ev.xNorm > -0.1);
+
+  document.getElementById('btnShield').classList.toggle('ready-alert', hazardReady);
+  document.getElementById('btnBoard').classList.toggle('bay-ready', bayReady);
+
+  if (shieldFlash > 0) shieldFlash = Math.max(0, shieldFlash - dt);
+
+  // 4. Distance, Game carbon points, & Countdown Clock
+  const kmStep = (speed / 3600) * dt;
+  distanceKm += kmStep;
+
+  const inBand = Math.abs(speed - effectiveTarget) <= 7.5;
+  const occMult = riders / 24;
+  const baseRate = inBand ? 0.065 : 0.02;
+  credits += baseRate * occMult * combo * dt;
+
+  timeLeft -= dt;
+  if (timeLeft <= 0) {
+    timeLeft = 0;
+    running = false;
+    finishGame();
+  }
+  updateHud();
+}
+
+function updateHud() {
+  const m = String(Math.floor(Math.ceil(timeLeft) / 60)).padStart(2, '0');
+  const s = String(Math.ceil(timeLeft) % 60).padStart(2, '0');
+  document.getElementById('timer').textContent = `${m}:${s}`;
+  document.getElementById('speedVal').textContent = Math.round(speed) + ' km/h';
+  document.getElementById('ridersVal').textContent = riders + ' pax';
+  document.getElementById('creditsVal').textContent = credits.toFixed(2) + ' 🪙';
+  const bestVal = STPHBest.update('eco_pulse', +credits.toFixed(2));
+  document.getElementById('bestEcoVal').textContent = bestVal.toFixed(2) + ' 🪙';
+
+  const flow = totalTicks > 0 ? Math.round((inBandTicks / totalTicks) * 100) : 100;
+  document.getElementById('flowPct').textContent = flow + '%';
+  document.getElementById('comboPill').textContent = `${combo.toFixed(1)}× COMBO`;
+  document.getElementById('distVal').textContent = distanceKm.toFixed(2) + ' km';
+}
+
+function drawScene() {
+  const w = canvas.parentElement.clientWidth;
+  const h = canvas.parentElement.clientHeight;
+  ctx.clearRect(0, 0, w, h);
+
+  const padTop = 30, padBot = 34;
+  const mapY = (spd) => h - padBot - (spd / 75) * Math.max(60, h - padTop - padBot);
+  const busIndex = 14; // ~25% from left edge
+  const busX = (busIndex / (speedHistory.length - 1)) * w;
+
+  // 1. Subtle speed grid lines
+  ctx.strokeStyle = 'rgba(148, 163, 184, 0.12)';
+  ctx.lineWidth = 1;
+  [15, 30, 45, 60].forEach(g => {
+    const gy = mapY(g);
+    ctx.beginPath();
+    ctx.moveTo(0, gy);
+    ctx.lineTo(w, gy);
+    ctx.stroke();
+  });
+
+  // 2. Target Eco-Corridor Ribbon (Glowing Green Band)
+  ctx.save();
+  ctx.beginPath();
+  targetHistory.forEach((val, idx) => {
+    const x = (idx / (targetHistory.length - 1)) * w;
+    const y = mapY(Math.min(72, val + 7.5));
+    if (idx === 0) ctx.moveTo(x, y);
+    else ctx.lineTo(x, y);
+  });
+  for (let idx = targetHistory.length - 1; idx >= 0; idx--) {
+    const x = (idx / (targetHistory.length - 1)) * w;
+    const y = mapY(Math.max(0, targetHistory[idx] - 7.5));
+    ctx.lineTo(x, y);
+  }
+  ctx.closePath();
+  ctx.fillStyle = 'rgba(16, 185, 129, 0.18)';
+  ctx.fill();
+
+  ctx.strokeStyle = 'rgba(52, 211, 153, 0.55)';
+  ctx.lineWidth = 1.5;
+  ctx.setLineDash([4, 4]);
+  ctx.stroke();
+  ctx.restore();
+
+  // 3. Bus Speed Trail (up to busX)
+  const curTarget = targetHistory[busIndex] || 32;
+  const locked = Math.abs(speed - curTarget) <= 7.5;
+  ctx.lineWidth = 3.5;
+  ctx.strokeStyle = locked ? '#10b981' : '#f59e0b';
+  ctx.beginPath();
+  for (let idx = 0; idx <= busIndex; idx++) {
+    const x = (idx / (speedHistory.length - 1)) * w;
+    const y = mapY(speedHistory[idx]);
+    if (idx === 0) ctx.moveTo(x, y);
+    else ctx.lineTo(x, y);
+  }
+  ctx.stroke();
+
+  // 4. Action Target Zone Ring around Bus
+  const busY = mapY(speed);
+  ctx.beginPath();
+  ctx.arc(busX, busY, 22, 0, Math.PI * 2);
+  ctx.strokeStyle = shieldFlash > 0 ? '#38bdf8' : (locked ? 'rgba(16,185,129,0.55)' : 'rgba(245,158,11,0.45)');
+  ctx.lineWidth = shieldFlash > 0 ? 4 : 2;
+  ctx.stroke();
+  if (shieldFlash > 0) {
+    ctx.fillStyle = 'rgba(56, 189, 248, 0.25)';
+    ctx.fill();
+  }
+
+  // 5. Upcoming Hazards & Loading Bays
+  events.forEach(ev => {
+    if (ev.resolved) return;
+    const ex = ev.xNorm * w;
+    if (ev.type === 'hazard') {
+      const ey = busY;
+      ctx.fillStyle = 'rgba(239, 68, 68, 0.24)';
+      ctx.beginPath();
+      ctx.arc(ex, ey, 16, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.font = '18px sans-serif';
+      ctx.textAlign = 'center';
+      ctx.fillText('⚠️', ex, ey + 6);
+    } else {
+      const by = mapY(10);
+      ctx.fillStyle = 'rgba(168, 85, 247, 0.26)';
+      ctx.fillRect(ex - 16, by - 14, 32, 28);
+      ctx.strokeStyle = '#c084fc';
+      ctx.lineWidth = 1.5;
+      ctx.strokeRect(ex - 16, by - 14, 32, 28);
+      ctx.font = '17px sans-serif';
+      ctx.textAlign = 'center';
+      ctx.fillText('🚏', ex, by + 6);
+    }
+  });
+
+  // 6. Bus Marker
+  ctx.font = '24px sans-serif';
+  ctx.textAlign = 'center';
+  ctx.fillText('🚌', busX, busY + 8);
+}
+
+window.getShareSummary = function() {
+  const flow = totalTicks > 0 ? Math.round((inBandTicks / totalTicks) * 100) : 100;
+  const co2Saved = (distanceKm * riders * 0.11).toFixed(2);
+  return `⚡ Eco-Pulse (SafeTravelPH): Minted ${credits.toFixed(2)} Game carbon points (${flow}% Eco-Flow, ${maxCombo.toFixed(1)}× Max Combo, ${riders} riders onboard) & avoided ${co2Saved} kg CO₂e! #SafeTravelPH #BiyaheGames`;
+};
+
+
+function toggleEndView(show, modalId) {
+  const modal = document.getElementById(modalId);
+  let pill = document.getElementById('reopenScorePill');
+  if (!pill) {
+    pill = document.createElement('button');
+    pill.id = 'reopenScorePill';
+    pill.type = 'button';
+    pill.textContent = '📊 Score Card';
+    pill.style.cssText = 'position:fixed;left:50%;bottom:16px;transform:translateX(-50%);z-index:55;background:#0B3B96;color:#fff;border:1.5px solid #F8D01E;border-radius:999px;padding:9px 16px;font:800 12px system-ui,sans-serif;box-shadow:0 6px 20px rgba(0,0,0,0.5);cursor:pointer;white-space:nowrap;';
+    document.body.appendChild(pill);
+  }
+  pill.onclick = () => toggleEndView(true, modalId);
+  if (modal) modal.classList.toggle('hidden', !show);
+  pill.style.display = show ? 'none' : 'block';
+}
+function hideReopenPill() {
+  const pill = document.getElementById('reopenScorePill');
+  if (pill) pill.style.display = 'none';
+}
+
+function finishGame() {
+  const flow = totalTicks > 0 ? Math.round((inBandTicks / totalTicks) * 100) : 100;
+  const co2Saved = (distanceKm * riders * 0.11).toFixed(2);
+  const bestVal = STPHBest.update('eco_pulse', +credits.toFixed(2));
+  document.getElementById('endScreen').classList.remove('hidden');
+  document.getElementById('endStats').innerHTML = `
+    • Eco-Flow Accuracy: <b>${flow}%</b> (Peak Combo: <b>${maxCombo.toFixed(1)}×</b>)<br>
+    • Final Onboard Load: <b>${riders} commuters</b> (${stopsServed} bays served)<br>
+    • Cut-In Hazards Shielded: <b>${spikesShielded}</b><br>
+    • Fleet CO₂ Avoided: <b>${co2Saved} kg CO₂e</b> over <b>${distanceKm.toFixed(2)} km</b><br>
+    • Game carbon points Minted: <b style="color:#fbbf24;">${credits.toFixed(2)} 🪙</b> (All-Time Best: <b>${bestVal.toFixed(2)} 🪙</b>)
+  `;
+}
+
+function openHelp() {
+  window.gamePaused = true;
+  document.getElementById('helpModal').style.display = 'flex';
+}
+function closeHelp() {
+  window.gamePaused = false;
+  document.getElementById('helpModal').style.display = 'none';
+}
+
+applyLang();
+document.getElementById('bestEcoVal').textContent = STPHBest.get('eco_pulse').toFixed(2) + ' 🪙';
+
+const STPHShare = {
+  url: "https://safetravelph.org/virtual-games",
+  toast(msg) {
+    let el = document.getElementById("stphShareToast");
+    if (!el) {
+      el = document.createElement("div");
+      el.id = "stphShareToast";
+      el.style.cssText = "position:fixed;left:50%;bottom:22px;transform:translateX(-50%);background:#0B3B96;color:#fff;border:1.5px solid #F8D01E;padding:9px 16px;border-radius:999px;font:700 12px system-ui,sans-serif;z-index:9999;box-shadow:0 8px 24px rgba(0,0,0,0.45);transition:opacity 0.2s;";
+      document.body.appendChild(el);
+    }
+    el.textContent = msg;
+    el.style.opacity = "1";
+    clearTimeout(el._t);
+    el._t = setTimeout(() => { el.style.opacity = "0"; }, 2200);
+  },
+  shareScreenshot(customText) {
+    const text = customText || (typeof window.getShareSummary === "function" ? window.getShareSummary() : "Check out my SafeTravelPH Biyahe Games score! #SafeTravelPH #BiyaheGames");
+    if (window.ParasolShare && typeof window.ParasolShare.shareResultWithScreenshot === "function") {
+      window.ParasolShare.shareResultWithScreenshot(text, this.url);
+    } else if (navigator.share) {
+      navigator.share({ title: "SafeTravelPH Biyahe Games", text: text, url: this.url }).catch(() => {});
+    } else {
+      this.copyLink(text);
+      this.toast("Browser mode: Score & link copied!");
+    }
+  },
+  copyLink(customText) {
+    const text = customText || (typeof window.getShareSummary === "function" ? window.getShareSummary() : "Play SafeTravelPH Biyahe Games!");
+    const payload = `${text}\n${this.url}`;
+    if (window.ParasolShare && typeof window.ParasolShare.copyLink === "function") {
+      window.ParasolShare.copyLink(this.url, text);
+      this.toast("🔗 Link & score copied!");
+      return;
+    }
+    const done = (ok) => this.toast(ok ? "🔗 Link & score copied!" : "Copy failed — screenshot this screen!");
+    if (navigator.clipboard && window.isSecureContext) {
+      navigator.clipboard.writeText(payload).then(() => done(true), () => this._legacyCopy(payload, done));
+    } else {
+      this._legacyCopy(payload, done);
+    }
+  },
+  _legacyCopy(text, done) {
+    try {
+      const ta = document.createElement("textarea");
+      ta.value = text;
+      ta.style.position = "fixed";
+      ta.style.opacity = "0";
+      document.body.appendChild(ta);
+      ta.select();
+      const ok = document.execCommand("copy");
+      ta.remove();
+      done(ok);
+    } catch (e) { done(false); }
+  }
+};
+</script>
+</body>
+</html>

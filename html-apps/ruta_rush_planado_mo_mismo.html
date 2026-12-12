@@ -1,0 +1,1979 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>Ruta Rush: Planado Mo Mismo</title>
+<style>
+  :root {
+    --bg: #0b1120;
+    --panel: #131c31;
+    --card: #1b2640;
+    --ink: #f8fafc;
+    --muted: #94a3b8;
+    --line: #2d3b59;
+    --accent: #38bdf8;
+    --gold: #facc15;
+    --green: #10b981;
+    --red: #ef4444;
+  }
+  * { box-sizing: border-box; user-select: none; -webkit-tap-highlight-color: transparent; }
+  body {
+    margin: 0;
+    font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+    background: var(--bg);
+    color: var(--ink);
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    min-height: 100vh;
+    padding: 8px;
+  }
+  #app {
+    width: 100%;
+    max-width: 460px;
+    background: var(--panel);
+    border: 1.5px solid var(--line);
+    border-radius: 22px;
+    padding: 12px;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    box-shadow: 0 20px 55px rgba(0,0,0,0.6);
+    position: relative;
+    overflow: hidden;
+  }
+  header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 6px;
+  }
+  .title-wrap h1 {
+    margin: 0;
+    font-size: 16.5px;
+    font-weight: 900;
+    letter-spacing: -0.02em;
+    line-height: 1.15;
+  }
+  .title-wrap h1 span { color: var(--gold); }
+  .subtitle { font-size: 11px; color: var(--muted); }
+  .top-btns { display: flex; gap: 4px; flex-shrink: 0; }
+  .pill-btn {
+    min-height: 36px;
+    min-width: 36px;
+    padding: 0 7px;
+    background: var(--card);
+    color: var(--ink);
+    border: 1px solid var(--line);
+    border-radius: 10px;
+    font-size: 11px;
+    font-weight: 700;
+    cursor: pointer;
+  }
+  .pill-btn:hover { border-color: var(--accent); }
+
+  /* Metro + City Stats & Route-Count Setup Bar */
+  .setup-bar {
+    background: var(--card);
+    border: 1px solid var(--line);
+    border-radius: 12px;
+    padding: 7px 9px;
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    font-size: 11px;
+  }
+  .setup-top {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 6px;
+  }
+  select.metro-select {
+    background: #0f172a;
+    color: #7dd3fc;
+    border: 1px solid #334155;
+    border-radius: 8px;
+    padding: 4px 7px;
+    font-size: 11.5px;
+    font-weight: 800;
+    cursor: pointer;
+    max-width: 58%;
+  }
+  select.metro-select:focus {
+    outline: none;
+    border-color: var(--gold);
+  }
+  .pop-pill {
+    font-size: 10.5px;
+    color: #cbd5e1;
+    font-weight: 700;
+  }
+  .fib-row {
+    display: grid;
+    grid-template-columns: repeat(5, 1fr);
+    gap: 4px;
+  }
+  .fib-btn {
+    min-height: 32px;
+    border-radius: 8px;
+    border: 1px solid var(--line);
+    background: #0f172a;
+    color: var(--muted);
+    font-size: 11px;
+    font-weight: 800;
+    cursor: pointer;
+    padding: 2px;
+  }
+  .fib-btn.active {
+    background: #0284c7;
+    color: #ffffff;
+    border-color: #38bdf8;
+  }
+
+  /* Live HUD */
+  .hud-grid {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 5px;
+  }
+  .hud-card {
+    background: var(--card);
+    border: 1px solid var(--line);
+    border-radius: 10px;
+    padding: 5px 6px;
+    text-align: center;
+  }
+  .hud-card small {
+    display: block;
+    font-size: 9.5px;
+    color: var(--muted);
+    text-transform: uppercase;
+    letter-spacing: 0.03em;
+  }
+  .hud-card b {
+    font-size: 13px;
+    font-variant-numeric: tabular-nums;
+    display: block;
+    margin-top: 1px;
+  }
+
+  /* Layer Toggles */
+  .layers-row {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 5px;
+  }
+  .layer-btn {
+    min-height: 35px;
+    border-radius: 9px;
+    border: 1px solid var(--line);
+    background: #0f172a;
+    color: var(--muted);
+    font-size: 10.5px;
+    font-weight: 700;
+    cursor: pointer;
+  }
+  .layer-btn.active {
+    background: rgba(250, 204, 21, 0.18);
+    border-color: var(--gold);
+    color: #fef08a;
+  }
+
+  /* Hex Map Canvas Container */
+  .map-wrap {
+    position: relative;
+    width: 100%;
+    aspect-ratio: 1.08 / 1;
+    background: #090e1a;
+    border: 1.5px solid var(--line);
+    border-radius: 14px;
+    overflow: hidden;
+    touch-action: none;
+  }
+  canvas {
+    width: 100%;
+    height: 100%;
+    display: block;
+  }
+  .map-legend {
+    position: absolute;
+    bottom: 6px;
+    left: 8px;
+    right: 8px;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    pointer-events: none;
+    font-size: 10px;
+    color: #cbd5e1;
+    background: rgba(9, 14, 26, 0.86);
+    padding: 4px 8px;
+    border-radius: 8px;
+  }
+  .heat-scale {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+  }
+  .heat-bar {
+    width: 52px;
+    height: 7px;
+    border-radius: 4px;
+    background: linear-gradient(90deg, hsl(54, 92%, 62%), hsl(28, 92%, 52%), hsl(4, 88%, 45%));
+  }
+
+  /* Route Selector & Frequency Controls */
+  .route-editor {
+    background: var(--card);
+    border: 1px solid var(--line);
+    border-radius: 12px;
+    padding: 8px 10px;
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+  }
+  .route-pills {
+    display: flex;
+    gap: 5px;
+    overflow-x: auto;
+    padding-bottom: 2px;
+  }
+  .r-pill {
+    flex: 0 0 auto;
+    min-height: 33px;
+    padding: 0 9px;
+    border-radius: 8px;
+    border: 1.5px solid var(--line);
+    background: #0f172a;
+    color: var(--ink);
+    font-size: 11px;
+    font-weight: 800;
+    cursor: pointer;
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+  }
+  .r-pill.active {
+    border-color: #ffffff;
+    box-shadow: 0 0 0 1.5px #ffffff;
+  }
+  .swatch {
+    width: 10px;
+    height: 10px;
+    border-radius: 999px;
+    display: inline-block;
+  }
+  .freq-row {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    font-size: 11px;
+  }
+  .freq-row input[type=range] {
+    flex: 1;
+    accent-color: var(--accent);
+  }
+  .tool-actions {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 5px;
+  }
+  .sm-btn {
+    min-height: 36px;
+    border-radius: 8px;
+    border: 1px solid var(--line);
+    background: #0f172a;
+    color: var(--ink);
+    font-size: 10.5px;
+    font-weight: 700;
+    cursor: pointer;
+  }
+  .sm-btn.submit {
+    background: var(--green);
+    color: #064e3b;
+    border: none;
+    font-weight: 900;
+  }
+
+  .econ-strip {
+    display: flex;
+    justify-content: space-between;
+    font-size: 10.5px;
+    color: var(--muted);
+    background: #0f172a;
+    padding: 5px 8px;
+    border-radius: 8px;
+  }
+
+  /* Modal (Pre-Game / OD Matrix / Instructions / Submit Results) */
+  .modal {
+    position: absolute;
+    inset: 0;
+    background: rgba(11, 17, 32, 0.96);
+    padding: 20px;
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    align-items: center;
+    text-align: center;
+    z-index: 40;
+  }
+  .hidden { display: none !important; }
+  .report-box {
+    background: var(--card);
+    border: 1px solid var(--line);
+    border-radius: 14px;
+    padding: 12px;
+    width: 100%;
+    text-align: left;
+    font-size: 12.5px;
+    line-height: 1.55;
+    margin: 10px 0;
+    max-height: 350px;
+    overflow-y: auto;
+  }
+  .od-table-wrap {
+    max-height: 260px;
+    overflow: auto;
+    width: 100%;
+    background: #090e1a;
+    border: 1px solid var(--line);
+    border-radius: 10px;
+    padding: 6px;
+    font-size: 10px;
+    margin: 8px 0;
+  }
+  table.od-table {
+    border-collapse: collapse;
+    width: 100%;
+    text-align: center;
+  }
+  table.od-table th, table.od-table td {
+    border: 1px solid #1e293b;
+    padding: 3px 4px;
+  }
+  table.od-table th { background: #1e293b; color: #7dd3fc; }
+  /* Pre-Game Survey Styling */
+  #startOverlay {
+    justify-content: flex-start;
+    overflow-y: auto;
+    padding: 14px 14px 18px;
+  }
+  .overlay-tabs {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 6px;
+    width: 100%;
+    margin: 8px 0 6px;
+  }
+  .ov-tab {
+    min-height: 36px;
+    border-radius: 9px;
+    border: 1.5px solid var(--line);
+    background: #0f172a;
+    color: var(--muted);
+    font-size: 11.5px;
+    font-weight: 800;
+    cursor: pointer;
+  }
+  .ov-tab.active {
+    background: #1e3a5f;
+    border-color: var(--accent);
+    color: #ffffff;
+  }
+  .survey-card {
+    background: var(--card);
+    border: 1px solid var(--line);
+    border-radius: 14px;
+    padding: 10px 11px;
+    width: 100%;
+    text-align: left;
+    display: flex;
+    flex-direction: column;
+    gap: 9px;
+    margin: 4px 0 8px;
+  }
+  .survey-mode-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 6px;
+    padding-bottom: 6px;
+    border-bottom: 1px solid var(--line);
+  }
+  .mode-chip-group {
+    display: flex;
+    gap: 4px;
+  }
+  .mode-chip {
+    min-height: 28px;
+    padding: 0 8px;
+    border-radius: 999px;
+    border: 1px solid var(--line);
+    background: #0f172a;
+    color: var(--muted);
+    font-size: 10.5px;
+    font-weight: 700;
+    cursor: pointer;
+  }
+  .mode-chip.active {
+    background: rgba(56, 189, 248, 0.2);
+    border-color: var(--accent);
+    color: #e0f2fe;
+  }
+  .sq-item {
+    background: #0f172a;
+    border: 1px solid #24324d;
+    border-radius: 10px;
+    padding: 7px 9px;
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+  }
+  .sq-item.highlight-private {
+    border-color: rgba(250, 204, 21, 0.45);
+    background: linear-gradient(180deg, rgba(250, 204, 21, 0.06), #0f172a);
+  }
+  .sq-top {
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-start;
+    gap: 8px;
+  }
+  .sq-label {
+    font-size: 11.2px;
+    font-weight: 700;
+    color: #f1f5f9;
+    line-height: 1.3;
+    flex: 1;
+  }
+  .sq-sub {
+    display: block;
+    font-size: 9.8px;
+    font-weight: 500;
+    color: var(--muted);
+    margin-top: 1px;
+  }
+  .sq-num-wrap {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    background: #1b2640;
+    border: 1.5px solid #334155;
+    border-radius: 8px;
+    padding: 2px 6px;
+    flex-shrink: 0;
+  }
+  .sq-num-wrap:focus-within {
+    border-color: var(--gold);
+  }
+  .sq-num-input {
+    width: 42px;
+    min-height: 26px;
+    background: transparent;
+    border: none;
+    color: var(--gold);
+    font-size: 13px;
+    font-weight: 900;
+    text-align: right;
+    font-variant-numeric: tabular-nums;
+    user-select: text;
+    -webkit-user-select: text;
+    outline: none;
+  }
+  .sq-unit {
+    font-size: 10px;
+    font-weight: 700;
+    color: var(--muted);
+  }
+  .sq-slider {
+    width: 100%;
+    height: 24px;
+    margin: 0;
+    accent-color: var(--accent);
+    cursor: pointer;
+  }
+  .sq-ticks {
+    display: grid;
+    grid-template-columns: repeat(8, 1fr);
+    text-align: center;
+    font-size: 9.5px;
+    font-weight: 700;
+    color: #64748b;
+    margin-top: -2px;
+  }
+  .sq-ticks span {
+    cursor: pointer;
+    padding: 1px 0;
+    border-radius: 4px;
+  }
+  .sq-ticks span.active-tick {
+    color: var(--accent);
+    font-weight: 900;
+  }
+  .survey-summary-bar {
+    font-size: 10.5px;
+    color: #a7f3d0;
+    background: rgba(16, 185, 129, 0.12);
+    border: 1px solid rgba(16, 185, 129, 0.35);
+    border-radius: 8px;
+    padding: 6px 8px;
+    line-height: 1.35;
+  }
+</style>
+<script src="lifecycle.js"></script><link rel="stylesheet" href="mobile.css"></head>
+<body>
+<div id="app">
+  <header>
+    <div class="title-wrap">
+      <h1>🗺️ Ruta Rush: <span>Planado Mo Mismo</span></h1>
+      <div class="subtitle" id="subTitle">10 Philippine Metros & Cities • 35-Pax Bus Planner</div>
+    </div>
+    <div class="top-btns">
+      <button class="pill-btn" onclick="toggleLang()" id="langBtn">FIL/EN</button>
+      <button class="pill-btn" onclick="newCity(false)" title="New Random City">🎲</button>
+      <button class="pill-btn" onclick="newCity(true)" title="Daily Seeded City">📅</button>
+      <button class="pill-btn" onclick="openInstructionsModal()" title="How to Play / Instructions">❓</button>
+    </div>
+  </header>
+
+  <!-- 7-Metro Selector + City Pop + Timer & Fibonacci Route Count Selector -->
+  <div class="setup-bar">
+    <div class="setup-top">
+      <select class="metro-select" id="metroSelect" onchange="selectMetro(this.value)" aria-label="Select Metro">
+        <option value="baguio">1. Metro Baguio</option>
+        <option value="iloilo">2. Metro Iloilo</option>
+        <option value="cdo">3. Metro CDO</option>
+        <option value="davao">4. Metro Davao</option>
+        <option value="cebu">5. Metro Cebu</option>
+        <option value="ilocos">6. Metro Ilocos Norte</option>
+        <option value="gcr" selected>7. Greater Capital Region</option>
+        <option value="naga">8. Metro Naga</option>
+        <option value="bacolod">9. Metro Bacolod</option>
+        <option value="puerto_princesa">10. Puerto Princesa City</option>
+      </select>
+      <span class="pop-pill" id="cityInfo">Pop: 320k</span>
+      <span style="font-weight:800;color:#facc15;white-space:nowrap;"><span id="bestRutaTxt" style="color:#34d399;margin-right:4px;">Best: 0</span><span id="timerTxt">⏱️ 03:00</span></span>
+    </div>
+    <div class="fib-row" id="fibRow">
+      <button class="fib-btn active" onclick="setRouteCount(3)" id="fib3">3 Routes</button>
+      <button class="fib-btn" onclick="setRouteCount(5)" id="fib5">5 Routes</button>
+      <button class="fib-btn" onclick="setRouteCount(8)" id="fib8">8 Routes</button>
+      <button class="fib-btn" onclick="setRouteCount(13)" id="fib13">13 Routes</button>
+      <button class="fib-btn" onclick="setRouteCount(21)" id="fib21">21 Routes</button>
+    </div>
+  </div>
+
+  <!-- Live Ridership & Subsidy HUD -->
+  <div class="hud-grid">
+    <div class="hud-card">
+      <small id="lblPt">PT Riders</small>
+      <b id="valPt" style="color:#38bdf8;">0</b>
+    </div>
+    <div class="hud-card">
+      <small id="lblShift">Car Shift</small>
+      <b id="valShift" style="color:#34d399;">0</b>
+    </div>
+    <div class="hud-card">
+      <small id="lblSubsidy">Subsidy Pot</small>
+      <b id="valSubsidy" style="color:#facc15;">320 🪙</b>
+    </div>
+    <div class="hud-card">
+      <small id="lblScore">Live Score</small>
+      <b id="valScore" style="color:#f8fafc;">0 / 100</b>
+    </div>
+  </div>
+
+  <!-- Layer Toggles -->
+  <div class="layers-row">
+    <button class="layer-btn active" id="layPop" onclick="setLayer('pop')">Population</button>
+    <button class="layer-btn" id="layPt" onclick="setLayer('pt')">🚌 PT Share</button>
+    <button class="layer-btn" id="layOd" onclick="setLayer('od')">🔀 Top OD</button>
+    <button class="layer-btn" onclick="openOdModal()">📊 Matrix</button>
+  </div>
+
+  <!-- Hex Map -->
+  <div class="map-wrap" id="mapWrap">
+    <canvas id="hexCanvas"></canvas>
+    <div class="map-legend">
+      <span id="legendLabel">Tap/drag adjacent hex zones (A–Z) to draw bus route</span>
+      <span class="heat-scale">Low <span class="heat-bar" id="heatBar"></span> High</span>
+    </div>
+  </div>
+
+  <!-- Active Route Editor -->
+  <div class="route-editor">
+    <div class="route-pills" id="routePills"></div>
+    <div class="freq-row">
+      <span>Freq: <b id="freqVal" style="color:#38bdf8;">6 trips/hr</b></span>
+      <input type="range" id="freqSlider" min="1" max="30" value="6" oninput="updateFreq(this.value)">
+      <span id="capVal" style="color:#94a3b8;">Cap: 210/hr (35-pax bus)</span>
+    </div>
+    <div class="econ-strip">
+      <span>Rev: <b id="revVal" style="color:#34d399;">₱0</b></span>
+      <span>Cost: <b id="costVal" style="color:#f87171;">₱0</b></span>
+      <span>Farebox: <b id="fbVal">0%</b></span>
+      <span><span id="netLbl">Subsidy Used:</span> <b id="netVal" style="color:#94a3b8;">0 🪙</b></span>
+    </div>
+    <div class="tool-actions">
+      <button class="sm-btn" onclick="undoHex()">↩️ Undo Hex</button>
+      <button class="sm-btn" onclick="reverseRoute()">⇄ Reverse</button>
+      <button class="sm-btn" onclick="clearRoute()">🗑️ Clear</button>
+      <button class="sm-btn submit" onclick="submitPlan()">✅ Submit</button>
+    </div>
+  </div>
+
+  <!-- Pre-Game Commuter Waiting-Time Survey & Instructions Overlay (Gates Countdown) -->
+  <div class="modal" id="startOverlay">
+    <div style="font-size:32px;line-height:1;">🚌⏱️🗺️</div>
+    <h2 style="margin:4px 0 2px;font-size:18px;" id="startTitle">Ruta Rush: Planado Mo Mismo</h2>
+    <p style="color:#94a3b8;font-size:11.5px;margin:0;" id="startSub">Quick commuter waiting-time check before your shift starts</p>
+
+    <div class="overlay-tabs">
+      <button type="button" class="ov-tab active" id="tabSurveyBtn" onclick="switchStartTab('survey')">📋 Waiting Time Survey</button>
+      <button type="button" class="ov-tab" id="tabRulesBtn" onclick="switchStartTab('rules')">📘 How to Play</button>
+    </div>
+
+    <div class="survey-card" id="startSurveyBox">
+      <div class="survey-mode-row">
+        <span style="font-size:10.5px;font-weight:800;color:#cbd5e1;" id="lblCurrentMode">Current Mode:</span>
+        <div class="mode-chip-group">
+          <button type="button" class="mode-chip active" id="modeChipPt" onclick="setSurveyMode('pt')">🚌 PT</button>
+          <button type="button" class="mode-chip" id="modeChipCar" onclick="setSurveyMode('car')">🚗 Car</button>
+          <button type="button" class="mode-chip" id="modeChipMoto" onclick="setSurveyMode('moto')">🏍️ Moto</button>
+        </div>
+      </div>
+
+      <!-- Q1: Typical waiting time -->
+      <div class="sq-item">
+        <div class="sq-top">
+          <label class="sq-label" for="numTypical" id="lblQTypical">Your current typical waiting time at PT stops (mins):</label>
+          <div class="sq-num-wrap">
+            <input type="number" id="numTypical" class="sq-num-input" min="1" max="180" value="13" oninput="onSurveyNumInput('typical', this.value)">
+            <span class="sq-unit">mins</span>
+          </div>
+        </div>
+        <input type="range" id="sldTypical" class="sq-slider" min="0" max="7" step="1" value="5" oninput="onSurveySliderInput('typical', this.value)">
+        <div class="sq-ticks" id="ticksTypical"></div>
+      </div>
+
+      <!-- Q2: Worst days waiting time -->
+      <div class="sq-item">
+        <div class="sq-top">
+          <label class="sq-label" for="numWorst" id="lblQWorst">Waiting time on worst days (mins):</label>
+          <div class="sq-num-wrap">
+            <input type="number" id="numWorst" class="sq-num-input" min="1" max="240" value="30" oninput="onSurveyNumInput('worst', this.value)">
+            <span class="sq-unit">mins</span>
+          </div>
+        </div>
+        <input type="range" id="sldWorst" class="sq-slider" min="0" max="7" step="1" value="7" oninput="onSurveySliderInput('worst', this.value)">
+        <div class="sq-ticks" id="ticksWorst"></div>
+      </div>
+
+      <!-- Q3: Ideal waiting time -->
+      <div class="sq-item">
+        <div class="sq-top">
+          <label class="sq-label" for="numIdeal" id="lblQIdeal">Ideal waiting time for you (mins):</label>
+          <div class="sq-num-wrap">
+            <input type="number" id="numIdeal" class="sq-num-input" min="1" max="60" value="3" oninput="onSurveyNumInput('ideal', this.value)">
+            <span class="sq-unit">mins</span>
+          </div>
+        </div>
+        <input type="range" id="sldIdeal" class="sq-slider" min="0" max="7" step="1" value="2" oninput="onSurveySliderInput('ideal', this.value)">
+        <div class="sq-ticks" id="ticksIdeal"></div>
+      </div>
+
+      <!-- Q4: Car / Motorcycle switch threshold -->
+      <div class="sq-item highlight-private">
+        <div class="sq-top">
+          <label class="sq-label" for="numSwitch" id="lblQSwitch">
+            If you are a current car or motorcycle user, what waiting time would make you use public transport instead?
+            <span class="sq-sub" id="lblQSwitchSub">Assuming PT will be faster than your current private mode.</span>
+          </label>
+          <div class="sq-num-wrap">
+            <input type="number" id="numSwitch" class="sq-num-input" min="1" max="60" value="3" oninput="onSurveyNumInput('switch', this.value)">
+            <span class="sq-unit">mins</span>
+          </div>
+        </div>
+        <input type="range" id="sldSwitch" class="sq-slider" min="0" max="7" step="1" value="2" oninput="onSurveySliderInput('switch', this.value)">
+        <div class="sq-ticks" id="ticksSwitch"></div>
+      </div>
+
+      <div class="survey-summary-bar" id="surveyCalibrationPreview"></div>
+    </div>
+
+    <div id="startRulesBox" class="hidden" style="width:100%;"></div>
+
+    <button class="pill-btn" style="width:100%;min-height:46px;background:#10b981;color:#064e3b;border:none;font-size:14px;font-weight:900;margin-top:2px;flex-shrink:0;" id="startBtn" onclick="beginTimedSession()">▶ Start 3:00 Planning Shift</button>
+  </div>
+
+  <!-- Results / OD Matrix / Instructions Modal -->
+  <div class="modal hidden" id="modal">
+    <div style="font-size:42px;" id="modalEmoji">🏆🚌</div>
+    <h2 style="margin:6px 0 4px;" id="modalTitle">DOTr Level!</h2>
+    <p style="color:#94a3b8;font-size:12.5px;margin:0;" id="modalSub"></p>
+    <div id="modalDynamic" style="width:100%;"></div>
+    <div style="display:flex;gap:8px;width:100%;margin-top:8px;" id="modalActions">
+      <button class="pill-btn" style="flex:1;" onclick="closeModal()">Close</button>
+      <button class="pill-btn" style="flex:1;background:#38bdf8;color:#082f49;border:none;" onclick="newCity(false)">New Map</button>
+    </div>
+  </div>
+</div>
+
+<script>
+/**
+ * ============================================================================
+ * 1. CONFIG & 7 PHILIPPINE METROS (Matching Dun: Part 4)
+ * ============================================================================
+ */
+const BUS_CAPACITY = 35; // Fixed 35-passenger bus capacity across all routes
+
+const METROS = {
+  baguio: {
+    name: "Metro Baguio",
+    popRange: [120000, 320000],
+    districts: [
+      "Burnham Core", "Session Rd", "Mines View", "Camp John Hay", "Loakan",
+      "La Trinidad", "Km 5 Market", "Bokawkan", "Naguilian", "Irisan",
+      "Pacdal", "Gibraltar", "Legarda", "Marcos Hwy", "BGH Rotonda",
+      "Aurora Hill", "Trancoville", "Pinsao", "Quezon Hill", "Asin Rd",
+      "Bakakeng", "SLU Main", "Itogon Ridge", "Sablan", "Tuba", "Kias"
+    ]
+  },
+  iloilo: {
+    name: "Metro Iloilo",
+    popRange: [220000, 520000],
+    districts: [
+      "City Proper", "Plaza Libertad", "Jaro Plaza", "Molo", "Mandurriao",
+      "Megaworld BPO", "La Paz", "Arevalo", "Parola Wharf", "Lapuz",
+      "Jalandoni", "Ungka Terminal", "Pavia", "Oton", "Leganes",
+      "Santa Barbara", "Zarraga", "San Miguel", "Diversion Rd", "Tabuc Suba",
+      "Balabago", "Calumpang", "Villa Beach", "Quintin Salas", "Buhang", "Nabitasan"
+    ]
+  },
+  cdo: {
+    name: "Metro CDO",
+    popRange: [280000, 650000],
+    districts: [
+      "Divisoria", "Cogon Market", "Carmen", "Uptown Carmen", "Lapasan",
+      "Limketkai", "Macabalan Port", "Puntod", "Gusa", "Cugman",
+      "Puerto", "Bugo", "Bulua Terminal", "Iponan", "Opol",
+      "Patag", "Nazareth", "Macasandig", "Balulang", "Canitoan",
+      "Lumbia", "Mambuaya", "Kauswagan", "Bonbon", "Bayabas", "Tagoloan"
+    ]
+  },
+  davao: {
+    name: "Metro Davao",
+    popRange: [400000, 800000],
+    districts: [
+      "Poblacion", "San Pedro", "Bankerohan", "Ecoland", "Matina",
+      "Buhangin", "Lanang", "Sasa Wharf", "Davao Airport", "Panacan",
+      "Tibungco", "Bunawan", "Agdao", "Obrero", "Bajada",
+      "Maa", "Talomo", "Ulas", "Bangkal", "Toril",
+      "Mintal", "Tugbok", "Calinan", "Catalunan", "Cabantian", "Indangan"
+    ]
+  },
+  cebu: {
+    name: "Metro Cebu",
+    popRange: [400000, 800000],
+    districts: [
+      "Colon Downtown", "Fuente Osmeña", "Carbon Market", "Lahug IT Park", "Cebu Business Park",
+      "Mabolo", "Banilad", "Talamban", "Guadalupe", "Capitol Site",
+      "SRP Seaside", "Pardo", "Bulacao", "Talisay", "Minglanilla",
+      "Mandaue Centro", "Subangdaku", "Consolacion", "Liloan", "Lapu-Lapu",
+      "Mactan Airport", "Maribago", "Cordova", "Busay", "Labangon", "Mambaling"
+    ]
+  },
+  ilocos: {
+    name: "Metro Ilocos Norte",
+    popRange: [110000, 300000],
+    districts: [
+      "Laoag Centro", "Sinking Bell Tower", "San Nicolas", "Robinsons Ilocos", "Gabu Airport",
+      "Paoay Church", "Paoay Lake", "Batac Centro", "Batac Empanadaan", "Bacarra",
+      "Vintar", "Sarrat", "Dingras", "Currimao Port", "Badoc",
+      "Pinili", "Pasuquin", "Burgos", "Bangui", "Pagudpud",
+      "Solsona", "Piddig", "San Mateo", "Barit", "Nangguyudan", "Suba Dunes"
+    ]
+  },
+  gcr: {
+    name: "Greater Capital Region",
+    popRange: [450000, 800000],
+    districts: [
+      "Manila Port", "Quiapo", "España", "Cubao", "Diliman",
+      "Fairview", "Novaliches", "Monumento", "Caloocan", "Malabon",
+      "Marikina", "Katipunan", "Ortigas", "Mandaluyong", "Makati CBD",
+      "BGC", "Pasig", "Taguig", "Pasay", "Parañaque",
+      "Las Piñas", "Alabang", "Antipolo", "Cainta", "San Juan", "Valenzuela"
+    ]
+  },
+  naga: {
+    name: "Metro Naga",
+    popRange: [340000, 860000],
+    districts: [
+      "Plaza Quince Martires", "Naga Cathedral", "Peñafrancia Basilica", "Bicol Central Station", "SM City Naga",
+      "Magsaysay Ave", "Ateneo de Naga", "UNC Centro", "Bicol Medical Center", "Concepcion Pequeña",
+      "Concepcion Grande", "Triangulo", "Sabang", "Tabuco", "Diversion Rd",
+      "South Riverfront", "Camaligan", "Canaman", "Magarao", "Bombon",
+      "Calabanga", "Milaor", "Minalabac", "Pili Capital", "Naga Airport (Pili)", "Ocampo"
+    ]
+  },
+  bacolod: {
+    name: "Metro Bacolod",
+    popRange: [550000, 1150000],
+    districts: [
+      "Bacolod Public Plaza", "San Sebastian Cathedral", "Capitol Park & Lagoon", "Lacson St", "Mandalagan",
+      "Bata", "Banago Port", "BREDCO Port", "SM City Bacolod", "Bacolod Gov Center",
+      "Villamonte", "Burgos Market", "Libertad Market", "Taculing", "Mansilingan",
+      "Alijis", "Singcang-Airport", "Tangub", "Sum-ag", "Punta Taytay",
+      "Granada", "Talisay Centro", "The Ruins (Talisay)", "Silay Heritage Core", "Bacolod-Silay Airport", "Bago City"
+    ]
+  },
+  puerto_princesa: {
+    name: "Puerto Princesa City",
+    popRange: [220000, 380000],
+    districts: [
+      "City Proper (Rizal Ave)", "Plaza Cuartel & Baywalk", "Puerto Princesa Port", "San Miguel", "PPS International Airport",
+      "Bancao-Bancao", "San Pedro", "Junction 1", "Tiniguiban", "Palawan State Univ",
+      "San Manuel", "San Jose Terminal", "Sicsican", "Santa Monica", "Mitra's Ranch",
+      "Irawan Eco-Park", "Tagburos", "Santa Lourdes Wharf", "Honda Bay", "Bacungan",
+      "Salvacion", "Bahile", "Cabayugan (Sabang)", "Iwahig", "Montible", "Inagawan"
+    ]
+  }
+};
+
+const ROUTE_COLORS = [
+  "#ef4444", "#38bdf8", "#10b981", "#facc15", "#a855f7",
+  "#fb923c", "#ec4899", "#2dd4bf", "#818cf8", "#a3e635",
+  "#f43f5e", "#0ea5e9", "#34d399", "#eab308", "#c084fc",
+  "#f97316", "#f472b6", "#14b8a6", "#6366f1", "#84cc16", "#e11d48"
+];
+
+const SCORE_TIERS = [
+  { min: 95, label: "DOTr level" },
+  { min: 85, label: "LTFRB Boss Level" },
+  { min: 75, label: "EDSA Hero" },
+  { min: 55, label: "City Planner" },
+  { min: 35, label: "Planner-in-Training" },
+  { min: 0,  label: "You Need To Commute More, Mamser" }
+];
+
+const I18N = {
+  en: {
+    sub: "10 Philippine Metros & Cities • 35-Pax Bus Planner",
+    popLayer: "Population",
+    pt: "PT Riders",
+    shift: "Pop PT %",
+    subPot: "Subsidy",
+    score: "Score",
+    drawHint: "Tap/drag adjacent hexes (A–Z). Hit ≥20 trips/hr to shift private riders!",
+    instTitle: "Ruta Rush: Planado Mo Mismo",
+    instSub: "Quick commuter waiting-time survey before your planning shift",
+    tabSurvey: "📋 Waiting Time Survey",
+    tabRules: "📘 How to Play",
+    curMode: "Current Mode:",
+    qTypical: "Your current typical waiting time at PT stops (mins):",
+    qWorst: "Waiting time on worst days (mins):",
+    qIdeal: "Ideal waiting time for you (mins):",
+    qSwitch: "If you are a current car or motorcycle user, what waiting time would make you use public transport instead?",
+    qSwitchSub: "Assuming PT will be faster than your current private mode.",
+    instHtml: `
+      <div class="report-box">
+        <b>1. Choose Any of the 10 Philippine Metros &amp; Cities:</b><br>
+        • Switch between <b>Metro Baguio, Iloilo, CDO, Davao, Cebu, Ilocos Norte, Greater Capital Region, Metro Naga, Metro Bacolod, or Puerto Princesa City</b>.<br><br>
+        <b>2. Dynamic Mode Share &amp; Frequency Elasticity:</b><br>
+        • <b>Low Frequency = Rider Defection:</b> At <b>1–6 trips/hr</b>, long waits drive existing PT commuters away to private cars/motorcycles.<br>
+        • <b>≥ 20 Trips/Hr "Turn-Up-And-Go" Threshold:</b> Pushing corridor frequency to <b>20+ trips/hr</b> (≤3 min headway, via single or overlapping routes) unlocks a major <b>private-to-PT mode shift</b>!<br><br>
+        <b>3. Draw Your 35-Pax Bus Routes (A–Z):</b><br>
+        • Pick <b>3, 5, 8, 13, or 21 routes</b> (35-pax buses). Tap or drag across adjacent hex zones (up to 8 stops) and overlap trunk corridors.<br><br>
+        <b>4. Invest Your Subsidy Pot Wisely:</b><br>
+        • Spend your <b>Subsidy Pot</b> (1 paracoin per 1,000 residents) to fund high-frequency corridors without going negative to reach <b>DOTr Level (95–100)</b>!
+      </div>
+    `
+  },
+  fil: {
+    sub: "10 Metro at Lungsod sa Pilipinas • 35-Pax Bus Planner",
+    popLayer: "Population",
+    pt: "Pasahero",
+    shift: "Pop PT %",
+    subPot: "Subsidiya",
+    score: "Puntos",
+    drawHint: "I-drag ang magkadikit na hex (A–Z). Mag-≥20 trips/hr para lumipat ang naka-kotse!",
+    instTitle: "Ruta Rush: Planado Mo Mismo",
+    instSub: "Maikling survey sa oras ng paghihintay bago magsimula ang laro",
+    tabSurvey: "📋 Survey sa Paghihintay",
+    tabRules: "📘 Paano Maglaro",
+    curMode: "Kasalukuyang Mode:",
+    qTypical: "Karaniwang oras ng paghihintay mo sa sakayan ng PT (mins):",
+    qWorst: "Oras ng paghihintay sa pinakamalalang araw (mins):",
+    qIdeal: "Ideal na oras ng paghihintay para sa'yo (mins):",
+    qSwitch: "Kung ikaw ay gumagamit ng kotse o motorsiklo ngayon, ilang minutong paghihintay ang magpapalipat sa'yo sa public transport?",
+    qSwitchSub: "Ipagpalagay na mas mabilis ang PT kaysa sa private mode mo ngayon.",
+    instHtml: `
+      <div class="report-box">
+        <b>1. Pumili sa 10 Metro at Lungsod sa Pilipinas:</b><br>
+        • Puwedeng magplano sa <b>Metro Baguio, Iloilo, CDO, Davao, Cebu, Ilocos Norte, Greater Capital Region, Metro Naga, Metro Bacolod, o Puerto Princesa City</b>.<br><br>
+        <b>2. Dynamic Mode Share at Frequency Threshold:</b><br>
+        • <b>Mababang Frequency = Lipat sa Private Mode:</b> Kapag <b>1–6 trips/hr</b> lang ang bus, naiinip ang mga pasahero at lumilipat sa kotse, motor, o TNVS.<br>
+        • <b>≥ 20 Trips/Hr "Turn-Up-And-Go" Threshold:</b> Kapag umabot sa <b>20+ trips/hr</b> (≤3 min headway, solo o pinagsamang ruta), lumilipat sa PT ang malaking bahagi ng private riders!<br><br>
+        <b>3. Iguhit ang mga Ruta ng 35-Pax Bus (A–Z):</b><br>
+        • Pumili ng <b>3, 5, 8, 13, o 21 ruta</b> (35-pax bus). I-drag ang magkadikit na hex (hanggang 8 hintuan) at pagsamahin sa trunk corridors.<br><br>
+        <b>4. Gamitin ang Subsidiya para sa Mataas na Frequency:</b><br>
+        • Gamitin ang <b>Subsidy Pot</b> (nang hindi nagiging negative) para pondohan ang ≥20 trips/hr corridors at umabot sa <b>DOTr Level (95–100)</b>!
+      </div>
+    `
+  }
+};
+
+/**
+ * ============================================================================
+ * 2. PURE SIMULATION ENGINE (Seeded PRNG, Hex Graph, Gravity OD, Assignment)
+ * ============================================================================
+ */
+function createRng(seedStr) {
+  let h = 2166136261 >>> 0;
+  for (let i = 0; i < seedStr.length; i++) {
+    h ^= seedStr.charCodeAt(i);
+    h = Math.imul(h, 16777619);
+  }
+  return function() {
+    h += 0x6D2B79F5;
+    let t = Math.imul(h ^ (h >>> 15), 1 | h);
+    t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+  };
+}
+
+class RutaRushSim {
+  constructor(seedStr, routeCount = 3, metroKey = "gcr") {
+    this.seedStr = seedStr;
+    this.routeCount = routeCount;
+    this.metroKey = metroKey;
+    this.metro = METROS[metroKey] || METROS.gcr;
+    this.rng = createRng(seedStr);
+    this.generateCity();
+  }
+
+  generateCity() {
+    const [minPop, maxPop] = this.metro.popRange;
+    const logMin = Math.log(minPop), logMax = Math.log(maxPop);
+    this.population = Math.round(Math.exp(logMin + this.rng() * (logMax - logMin)));
+    this.subsidyParacoins = Math.round(this.population / 1000);
+
+    this.hexCount = 20 + Math.floor(this.rng() * 7);
+    const axialCoords = [
+      [0,0], [1,0], [0,1], [-1,1], [-1,0], [0,-1], [1,-1],
+      [2,0], [1,1], [0,2], [-1,2], [-2,2], [-2,1], [-2,0],
+      [-1,-1], [0,-2], [1,-2], [2,-2], [2,-1],
+      [3,-1], [2,1], [-1,3], [-3,1], [-2,-1], [1,-3], [3,-2]
+    ].slice(0, this.hexCount);
+
+    const centers = [
+      axialCoords[Math.floor(this.rng() * this.hexCount)],
+      axialCoords[Math.floor(this.rng() * this.hexCount)]
+    ];
+
+    const rawWeights = axialCoords.map(([q, r]) => {
+      let w = 0.25 + this.rng() * 0.4;
+      centers.forEach(([cq, cr]) => {
+        const dist = (Math.abs(q - cq) + Math.abs(q + r - cq - cr) + Math.abs(r - cr)) / 2;
+        w += 1.8 * Math.exp(-0.55 * dist);
+      });
+      return w;
+    });
+    const sumW = rawWeights.reduce((a, b) => a + b, 0);
+
+    this.zones = axialCoords.map(([q, r], idx) => {
+      const pop = Math.round((rawWeights[idx] / sumW) * this.population);
+      const ptShare = 0.30 + this.rng() * 0.40;
+      return {
+        id: idx,
+        label: String.fromCharCode(65 + idx),
+        district: this.metro.districts[idx] || `Zone ${String.fromCharCode(65 + idx)}`,
+        q, r,
+        pop,
+        ptShare,
+        dailyTrips: pop * 2,
+        ptTrips: Math.round(pop * 2 * ptShare),
+        carTrips: Math.round(pop * 2 * (1 - ptShare))
+      };
+    });
+
+    const N = this.hexCount;
+    this.hopDist = Array.from({ length: N }, (_, i) =>
+      Array.from({ length: N }, (_, j) => {
+        const a = this.zones[i], b = this.zones[j];
+        return (Math.abs(a.q - b.q) + Math.abs(a.q + a.r - b.q - b.r) + Math.abs(a.r - b.r)) / 2;
+      })
+    );
+
+    const beta = 0.45;
+    this.odMatrix = Array.from({ length: N }, (_, i) => {
+      const weights = this.zones.map((z, j) => i === j ? 0 : z.pop * Math.exp(-beta * this.hopDist[i][j]));
+      const totW = weights.reduce((a, b) => a + b, 0) || 1;
+      return weights.map((w, j) => {
+        const total = Math.round((this.zones[i].dailyTrips * w) / totW);
+        const pt = Math.round(total * this.zones[i].ptShare);
+        return { from: i, to: j, total, pt, car: total - pt };
+      });
+    });
+
+    this.topOdPairs = [];
+    for (let i = 0; i < N; i++) {
+      for (let j = i + 1; j < N; j++) {
+        const ab = this.odMatrix[i][j];
+        const ba = this.odMatrix[j][i];
+        this.topOdPairs.push({
+          a: i, b: j,
+          total: ab.total + ba.total,
+          pt: ab.pt + ba.pt,
+          car: ab.car + ba.car
+        });
+      }
+    }
+    this.topOdPairs.sort((x, y) => y.total - x.total);
+
+    const totalPt = this.zones.reduce((s, z) => s + z.ptTrips, 0);
+    const totalCar = this.zones.reduce((s, z) => s + z.carTrips, 0);
+    const scaleFactor = Math.min(0.88, 0.28 + Math.log2(this.routeCount) * 0.13);
+    this.refPtCarried = Math.max(1000, Math.round(totalPt * scaleFactor));
+    this.refCarShifted = Math.max(500, Math.round(totalCar * scaleFactor * 0.42));
+  }
+
+  areAdjacent(idA, idB) {
+    return this.hopDist[idA][idB] === 1;
+  }
+
+  evaluateNetwork(routes) {
+    const activeRoutes = routes.filter(r => r.hexes.length >= 2);
+    const N = this.hexCount;
+
+    const INF = 1e9;
+    const bestTime = Array.from({ length: N }, (_, i) =>
+      Array.from({ length: N }, (_, j) => (i === j ? 0 : INF))
+    );
+    const directFreq = Array.from({ length: N }, () => Array(N).fill(0));
+    const minInVeh = Array.from({ length: N }, () => Array(N).fill(INF));
+
+    // Combine parallel frequencies on shared direct OD corridors
+    activeRoutes.forEach(rt => {
+      for (let a = 0; a < rt.hexes.length; a++) {
+        for (let b = 0; b < rt.hexes.length; b++) {
+          if (a === b) continue;
+          const u = rt.hexes[a], v = rt.hexes[b];
+          const inVehMin = Math.abs(a - b) * 4;
+          directFreq[u][v] += rt.freq;
+          if (inVehMin < minInVeh[u][v]) minInVeh[u][v] = inVehMin;
+        }
+      }
+    });
+
+    const effFreq = Array.from({ length: N }, () => Array(N).fill(0));
+    for (let u = 0; u < N; u++) {
+      for (let v = 0; v < N; v++) {
+        if (u !== v && directFreq[u][v] > 0) {
+          effFreq[u][v] = directFreq[u][v];
+          bestTime[u][v] = (30 / directFreq[u][v]) + minInVeh[u][v];
+        }
+      }
+    }
+
+    // Multi-route transfer shortest path (bottleneck frequency governs transfer headway)
+    const transferPenalty = 5;
+    for (let k = 0; k < N; k++) {
+      for (let i = 0; i < N; i++) {
+        if (bestTime[i][k] >= INF) continue;
+        for (let j = 0; j < N; j++) {
+          const cand = bestTime[i][k] + bestTime[k][j] + transferPenalty;
+          if (cand < bestTime[i][j]) {
+            bestTime[i][j] = cand;
+            effFreq[i][j] = Math.min(effFreq[i][k], effFreq[k][j]);
+          }
+        }
+      }
+    }
+
+    const sv = (typeof getWaitSurvey === "function")
+      ? getWaitSurvey()
+      : { typical: 13, worst: 30, ideal: 3, switch: 3 };
+    // Convert stated max acceptable wait time (mins) into corridor frequency threshold (trips/hr)
+    // e.g., 3 min -> 20 trips/hr, 5 min -> 12 trips/hr, 2 min -> 30 trips/hr
+    const THRESHOLD_FREQ = Math.max(2, Math.min(30, Math.round(60 / Math.max(1, sv.switch))));
+    const retentionMidFreq = Math.max(2, Math.min(18, Math.round(60 / Math.max(2, sv.typical))));
+    let rawPtCarried = 0;
+    let rawCarShifted = 0;
+    let totalBaselinePt = 0;
+    let totalBaselineTrips = 0;
+    let biggestUnconnected = { from: 0, to: 1, total: 0 };
+    let biggestBottleneck = { from: 0, to: 1, total: 0 };
+    const pairRecords = [];
+
+    const zoneLivePt = new Array(N).fill(0);
+    const zoneTotalTrips = new Array(N).fill(0);
+
+    for (let i = 0; i < N; i++) {
+      for (let j = 0; j < N; j++) {
+        if (i === j) continue;
+        const cell = this.odMatrix[i][j];
+        totalBaselinePt += cell.pt;
+        totalBaselineTrips += cell.total;
+        zoneTotalTrips[i] += cell.total;
+
+        const tPt = bestTime[i][j];
+        const f = effFreq[i][j];
+        if (tPt < INF && f > 0) {
+          const tCar = this.hopDist[i][j] * 6.5;
+
+          // 1. Existing PT rider retention calibrated by user's typical/ideal waiting tolerance
+          const freqRetention = 1 / (1 + Math.exp(-0.45 * (f - retentionMidFreq)));
+          const detourFactor = Math.min(1, Math.exp(-0.06 * Math.max(0, tPt - tCar * 1.35)));
+          const retainedRate = freqRetention * detourFactor;
+          const retainedPt = Math.round(cell.pt * retainedRate);
+          rawPtCarried += retainedPt;
+
+          // 2. Private-to-PT mode shift: unlocks when corridor headway meets user's switch threshold
+          let shiftProb = 0;
+          if (f < THRESHOLD_FREQ) {
+            const timeAdv = 1 / (1 + Math.exp(0.18 * (tPt - tCar)));
+            shiftProb = 0.12 * (f / THRESHOLD_FREQ) * timeAdv;
+          } else {
+            const span = Math.max(4, 32 - THRESHOLD_FREQ);
+            const freqBoost = Math.min(1, 0.55 + 0.45 * ((f - THRESHOLD_FREQ) / span));
+            const timeComp = 1 / (1 + Math.exp(0.12 * (tPt - tCar)));
+            shiftProb = freqBoost * (0.45 + 0.35 * timeComp);
+          }
+          const shifted = Math.round(cell.car * shiftProb);
+          rawCarShifted += shifted;
+          zoneLivePt[i] += (retainedPt + shifted);
+          pairRecords.push({ from: i, to: j, pt: cell.pt, retainedPt });
+        } else if (cell.total > biggestUnconnected.total) {
+          biggestUnconnected = { from: i, to: j, total: cell.total };
+        }
+      }
+    }
+
+    // Uniform 35-pax bus capacity across all routes (16 service hours/day)
+    const totalDailyCap = activeRoutes.reduce((sum, rt) => sum + rt.freq * BUS_CAPACITY * 16, 0);
+    const totalDemand = rawPtCarried + rawCarShifted;
+    const capRatio = totalDemand > 0 ? Math.min(1, totalDailyCap / totalDemand) : 1;
+
+    pairRecords.forEach(pr => {
+      const unservedPt = Math.max(0, Math.round(pr.pt - pr.retainedPt * capRatio));
+      if (unservedPt > biggestBottleneck.total) {
+        biggestBottleneck = { from: pr.from, to: pr.to, total: unservedPt };
+      }
+    });
+    const biggestUnserved = biggestUnconnected.total > 0 ? biggestUnconnected : biggestBottleneck;
+
+    const ptCarried = Math.min(totalBaselinePt, Math.round(rawPtCarried * capRatio));
+    const carShifted = Math.round(rawCarShifted * capRatio);
+    // Only unretained/unserved baseline PT trips count as PT defections (never unserved car shifters)
+    const ptDefected = Math.max(0, totalBaselinePt - ptCarried);
+    const totalRiders = ptCarried + carShifted;
+
+    // Each resident makes 2 trips/day (dailyTrips = pop * 2), so dividing daily PT trips by 2
+    // converts daily trips to resident headcount out of this.population.
+    const baselinePtPop = Math.min(this.population, Math.round(totalBaselinePt / 2));
+    const retainedPtPop = Math.min(baselinePtPop, Math.round(ptCarried / 2));
+    const defectedPtPop = Math.max(0, baselinePtPop - retainedPtPop);
+    const shiftedPop = Math.round(carShifted / 2);
+    const livePtPop = Math.min(this.population, Math.round(totalRiders / 2));
+    const baselinePtPct = this.population > 0 ? Math.round((baselinePtPop / this.population) * 100) : 50;
+    const livePtPct = this.population > 0 ? Math.round((livePtPop / this.population) * 100) : 0;
+    const zoneLivePtShare = this.zones.map((z, idx) =>
+      z.pop > 0 ? Math.min(0.95, ((zoneLivePt[idx] * capRatio) / 2) / z.pop) : z.ptShare
+    );
+
+    const serviceHours = 16;
+    const unitCostPerHopHr = 190;
+    const totalCostPesos = activeRoutes.reduce(
+      (sum, rt) => sum + (rt.hexes.length - 1) * rt.freq * serviceHours * unitCostPerHopHr,
+      0
+    );
+    const avgFarePesos = 16;
+    const totalRevPesos = totalRiders * avgFarePesos;
+    const netPesos = totalRevPesos - totalCostPesos;
+    const netParacoins = Math.round(netPesos / 2500);
+    const subsidyRemaining = this.subsidyParacoins + netParacoins;
+
+    const hexRouteCounts = new Array(N).fill(0);
+    activeRoutes.forEach(rt => {
+      new Set(rt.hexes).forEach(h => hexRouteCounts[h]++);
+    });
+
+    const coveredZones = hexRouteCounts.filter(c => c > 0).length;
+    const coverageRatio = Math.min(1, coveredZones / Math.min(N, 12));
+
+    // Scoring rewards high PT retention, crossing the >=20 trips/hr mode-shift threshold,
+    // and actively investing subsidy into high-frequency corridors without going into deficit.
+    const sPt = Math.min(40, (ptCarried / this.refPtCarried) * 40);
+    const sShift = Math.min(35, (carShifted / this.refCarShifted) * 35);
+    const subsidyUsed = Math.max(0, -netParacoins);
+    const subsidyInvestBonus = subsidyRemaining >= 0
+      ? Math.min(7, (subsidyUsed / Math.max(1, this.subsidyParacoins)) * 9)
+      : 0;
+    const sBudget = subsidyRemaining >= 0
+      ? Math.min(15, 8 + subsidyInvestBonus)
+      : Math.max(0, 8 + (subsidyRemaining / Math.max(10, this.subsidyParacoins)) * 20);
+    const sCov = coverageRatio * 10;
+    const score = activeRoutes.length === 0 ? 0 : Math.min(100, Math.round(sPt + sShift + sBudget + sCov));
+
+    const tierObj = SCORE_TIERS.find(t => score >= t.min) || SCORE_TIERS[SCORE_TIERS.length - 1];
+
+    return {
+      ptCarried,
+      ptDefected,
+      carShifted,
+      totalRiders,
+      thresholdFreq: THRESHOLD_FREQ,
+      baselinePtPop,
+      retainedPtPop,
+      defectedPtPop,
+      shiftedPop,
+      livePtPop,
+      baselinePtPct,
+      livePtPct,
+      zoneLivePtShare,
+      totalRevPesos,
+      totalCostPesos,
+      netPesos,
+      netParacoins,
+      subsidyRemaining,
+      fareboxPct: totalCostPesos > 0 ? Math.round((totalRevPesos / totalCostPesos) * 100) : 0,
+      score,
+      tierLabel: tierObj.label,
+      hexRouteCounts,
+      biggestUnserved
+    };
+  }
+}
+
+/**
+ * ============================================================================
+ * 3. UI & HEX CANVAS RENDERING
+ * ============================================================================
+ */
+const STPHBest = {
+  get(key) {
+    try {
+      const v = parseFloat(localStorage.getItem('stph.best.' + key));
+      return Number.isFinite(v) ? v : 0;
+    } catch (e) { return 0; }
+  },
+  update(key, val) {
+    const num = Number(val) || 0;
+    const prev = this.get(key);
+    if (num > prev) {
+      try { localStorage.setItem('stph.best.' + key, String(num)); } catch (e) {}
+      return num;
+    }
+    return prev;
+  }
+};
+
+let lang = "en";
+let metroKey = "gcr";
+let sim = null;
+let routeCount = 3;
+let routes = [];
+let activeRouteIdx = 0;
+let layer = "pop"; // "pop" | "pt" | "od"
+let timeLeft = 180;
+let timerId = null;
+let timerStarted = false;
+let isPaused = false;
+let planSubmitted = false;
+let isDrawing = false;
+let hexCenters = [];
+
+const canvas = document.getElementById("hexCanvas");
+const ctx = canvas.getContext("2d");
+
+function getDailySeed(mKey) {
+  const d = new Intl.DateTimeFormat("en-CA", {
+    timeZone: "Asia/Manila", year: "numeric", month: "2-digit", day: "2-digit"
+  }).format(new Date());
+  return `ruta-${mKey}-${d}`;
+}
+
+function toggleLang() {
+  lang = lang === "en" ? "fil" : "en";
+  updateStartOverlayText();
+  refreshUi();
+}
+
+function selectMetro(key) {
+  metroKey = METROS[key] ? key : "gcr";
+  loadSavedSurvey();
+newCity(true);
+}
+
+function formatClock(sec) {
+  const m = String(Math.floor(Math.max(0, sec) / 60)).padStart(2, "0");
+  const s = String(Math.max(0, sec) % 60).padStart(2, "0");
+  return `${m}:${s}`;
+}
+
+
+// ============================================================================
+// PRE-GAME COMMUTER WAITING-TIME SURVEY (Fibonacci Slider + Manual Input)
+// ============================================================================
+const FIB_STOPS = [1, 2, 3, 5, 8, 13, 21, 30];
+let waitSurvey = {
+  mode: "pt",
+  typical: 13,
+  worst: 30,
+  ideal: 3,
+  switch: 3
+};
+
+function loadSavedSurvey() {
+  try {
+    const raw = localStorage.getItem("stph.ruta.waitSurvey");
+    if (raw) {
+      const parsed = JSON.parse(raw);
+      if (parsed && typeof parsed === "object") {
+        waitSurvey = {
+          mode: ["pt", "car", "moto"].includes(parsed.mode) ? parsed.mode : "pt",
+          typical: Math.max(1, Math.min(180, Number(parsed.typical) || 13)),
+          worst: Math.max(1, Math.min(240, Number(parsed.worst) || 30)),
+          ideal: Math.max(1, Math.min(60, Number(parsed.ideal) || 3)),
+          switch: Math.max(1, Math.min(60, Number(parsed.switch) || 3))
+        };
+      }
+    }
+  } catch (e) {}
+}
+
+function saveSurvey() {
+  try {
+    localStorage.setItem("stph.ruta.waitSurvey", JSON.stringify(waitSurvey));
+  } catch (e) {}
+}
+
+function getWaitSurvey() {
+  return { ...waitSurvey };
+}
+window.getRutaWaitSurvey = getWaitSurvey;
+
+function nearestFibIndex(mins) {
+  let bestIdx = 0;
+  let bestDiff = Infinity;
+  FIB_STOPS.forEach((v, i) => {
+    const d = Math.abs(v - mins);
+    if (d < bestDiff) {
+      bestDiff = d;
+      bestIdx = i;
+    }
+  });
+  return bestIdx;
+}
+
+function switchStartTab(tab) {
+  const isSurvey = tab === "survey";
+  document.getElementById("tabSurveyBtn").classList.toggle("active", isSurvey);
+  document.getElementById("tabRulesBtn").classList.toggle("active", !isSurvey);
+  document.getElementById("startSurveyBox").classList.toggle("hidden", !isSurvey);
+  document.getElementById("startRulesBox").classList.toggle("hidden", isSurvey);
+}
+
+function setSurveyMode(m) {
+  waitSurvey.mode = m;
+  document.getElementById("modeChipPt").classList.toggle("active", m === "pt");
+  document.getElementById("modeChipCar").classList.toggle("active", m === "car");
+  document.getElementById("modeChipMoto").classList.toggle("active", m === "moto");
+  saveSurvey();
+  syncSurveyUi();
+}
+
+function onSurveySliderInput(field, idxStr) {
+  const idx = Math.max(0, Math.min(FIB_STOPS.length - 1, Number(idxStr)));
+  waitSurvey[field] = FIB_STOPS[idx];
+  saveSurvey();
+  syncSurveyUi();
+  if (sim) refreshUi();
+}
+
+function onSurveyNumInput(field, rawVal) {
+  const num = parseInt(rawVal, 10);
+  if (!Number.isFinite(num) || num < 1) return;
+  const maxVal = field === "worst" ? 240 : field === "typical" ? 180 : 60;
+  waitSurvey[field] = Math.max(1, Math.min(maxVal, num));
+  saveSurvey();
+  syncSurveyUi(true);
+  if (sim) refreshUi();
+}
+
+function renderSurveyTicks(containerId, field, currentVal) {
+  const el = document.getElementById(containerId);
+  if (!el) return;
+  el.innerHTML = FIB_STOPS.map((stop, idx) =>
+    `<span class="${stop === currentVal ? "active-tick" : ""}" onclick="onSurveySliderInput('${field}', ${idx})">${stop}</span>`
+  ).join("");
+}
+
+function syncSurveyUi(skipActiveInput = false) {
+  const t = I18N[lang];
+  if (document.getElementById("tabSurveyBtn")) {
+    document.getElementById("tabSurveyBtn").textContent = t.tabSurvey;
+    document.getElementById("tabRulesBtn").textContent = t.tabRules;
+    document.getElementById("lblCurrentMode").textContent = t.curMode;
+    document.getElementById("lblQTypical").textContent = t.qTypical;
+    document.getElementById("lblQWorst").textContent = t.qWorst;
+    document.getElementById("lblQIdeal").textContent = t.qIdeal;
+    document.getElementById("lblQSwitch").childNodes[0].nodeValue = t.qSwitch + " ";
+    document.getElementById("lblQSwitchSub").textContent = t.qSwitchSub;
+  }
+
+  const map = [
+    ["typical", "numTypical", "sldTypical", "ticksTypical"],
+    ["worst",   "numWorst",   "sldWorst",   "ticksWorst"],
+    ["ideal",   "numIdeal",   "sldIdeal",   "ticksIdeal"],
+    ["switch",  "numSwitch",  "sldSwitch",  "ticksSwitch"]
+  ];
+  map.forEach(([key, numId, sldId, tickId]) => {
+    const val = waitSurvey[key];
+    const numEl = document.getElementById(numId);
+    const sldEl = document.getElementById(sldId);
+    if (numEl && (!skipActiveInput || document.activeElement !== numEl)) {
+      numEl.value = val;
+    }
+    if (sldEl) {
+      sldEl.value = nearestFibIndex(val);
+    }
+    renderSurveyTicks(tickId, key, val);
+  });
+
+  const reqFreq = Math.max(2, Math.min(30, Math.round(60 / Math.max(1, waitSurvey.switch))));
+  const preview = document.getElementById("surveyCalibrationPreview");
+  if (preview) {
+    preview.innerHTML = lang === "fil"
+      ? `🎯 <b>Target ng Lungsod:</b> Batay sa sagot mo, kailangan ng <b>≥${reqFreq} trips/hr</b> (≤${waitSurvey.switch} min wait) para lumipat ang mga naka-kotse/motor sa PT!`
+      : `🎯 <b>City Calibration:</b> Based on your target, corridors need <b>≥${reqFreq} trips/hr</b> (≤${waitSurvey.switch} min wait) to shift private car/moto users to PT!`;
+  }
+}
+
+function updateStartOverlayText() {
+  const t = I18N[lang];
+  const timeMap = { 3: 180, 5: 240, 8: 300, 13: 420, 21: 540 };
+  const sec = timeMap[routeCount] || 180;
+  const metroName = METROS[metroKey].name;
+  const stTitle = document.getElementById("startTitle");
+  if (stTitle) {
+    stTitle.textContent = t.instTitle;
+    document.getElementById("startSub").textContent = `${metroName} • ${t.instSub}`;
+    document.getElementById("startRulesBox").innerHTML = t.instHtml;
+    syncSurveyUi();
+    document.getElementById("startBtn").textContent =
+      lang === "fil"
+        ? `▶ Simulan ang ${formatClock(sec)} Pagpaplano (${metroName})`
+        : `▶ Start ${formatClock(sec)} Shift (${metroName})`;
+  }
+}
+
+function setRouteCount(cnt) {
+  routeCount = cnt;
+  [3, 5, 8, 13, 21].forEach(n => {
+    document.getElementById("fib" + n).classList.toggle("active", n === cnt);
+  });
+  const timeMap = { 3: 180, 5: 240, 8: 300, 13: 420, 21: 540 };
+  initRoutes();
+  prepareTimer(timeMap[cnt] || 180, timerStarted);
+  updateStartOverlayText();
+  refreshUi();
+}
+
+function newCity(daily) {
+  const seed = daily ? getDailySeed(metroKey) : `${metroKey}-${Date.now()}-${Math.random()}`;
+  sim = new RutaRushSim(seed, routeCount, metroKey);
+  initRoutes();
+  const timeMap = { 3: 180, 5: 240, 8: 300, 13: 420, 21: 540 };
+  planSubmitted = false;
+  hideReopenPill();
+  closeModal();
+  prepareTimer(timeMap[routeCount] || 180, false);
+  updateStartOverlayText();
+  document.getElementById("startOverlay").classList.remove("hidden");
+  refreshUi();
+}
+
+function beginTimedSession() {
+  // Commit any typed values before closing overlay
+  ["typical", "worst", "ideal", "switch"].forEach((key, i) => {
+    const ids = ["numTypical", "numWorst", "numIdeal", "numSwitch"];
+    const el = document.getElementById(ids[i]);
+    if (el && el.value) onSurveyNumInput(key, el.value);
+  });
+  saveSurvey();
+  try {
+    window.dispatchEvent(new CustomEvent("ruta:survey-submitted", { detail: getWaitSurvey() }));
+    if (window.ParasolSurvey && typeof window.ParasolSurvey.recordWaitSurvey === "function") {
+      window.ParasolSurvey.recordWaitSurvey(JSON.stringify(getWaitSurvey()));
+    }
+  } catch (e) {}
+  document.getElementById("startOverlay").classList.add("hidden");
+  refreshUi();
+  if (!timerStarted) {
+    prepareTimer(timeLeft, true);
+  }
+}
+
+function initRoutes() {
+  if (sim) sim.routeCount = routeCount;
+  routes = Array.from({ length: routeCount }, (_, i) => ({
+    id: i,
+    color: ROUTE_COLORS[i % ROUTE_COLORS.length],
+    hexes: [],
+    freq: 6
+  }));
+  activeRouteIdx = 0;
+}
+
+function prepareTimer(sec, autoStart) {
+  timeLeft = sec;
+  clearInterval(timerId);
+  timerStarted = autoStart;
+  isPaused = false;
+  document.getElementById("timerTxt").textContent = `⏱️ ${formatClock(timeLeft)}`;
+  if (!autoStart) return;
+  timerId = setInterval(() => {
+    if (isPaused) return;
+    timeLeft--;
+    document.getElementById("timerTxt").textContent = `⏱️ ${formatClock(timeLeft)}`;
+    if (timeLeft <= 0) {
+      clearInterval(timerId);
+      timerStarted = false;
+      submitPlan();
+    }
+  }, 1000);
+}
+
+function setLayer(l) {
+  layer = l;
+  document.getElementById("layPop").classList.toggle("active", l === "pop");
+  document.getElementById("layPt").classList.toggle("active", l === "pt");
+  document.getElementById("layOd").classList.toggle("active", l === "od");
+  const hb = document.getElementById("heatBar");
+  if (hb) {
+    hb.style.background = l === "pt"
+      ? "linear-gradient(90deg, #1e3a5f, #0284c7, #38bdf8, #bae6fd)"
+      : "linear-gradient(90deg, hsl(54, 92%, 62%), hsl(28, 92%, 52%), hsl(4, 88%, 45%))";
+  }
+  drawHexMap();
+}
+
+function selectRoute(idx) {
+  activeRouteIdx = idx;
+  document.getElementById("freqSlider").value = routes[idx].freq;
+  refreshUi();
+}
+
+function updateFreq(val) {
+  routes[activeRouteIdx].freq = Number(val);
+  refreshUi();
+}
+
+function undoHex() {
+  const rt = routes[activeRouteIdx];
+  if (rt.hexes.length > 0) {
+    rt.hexes.pop();
+    refreshUi();
+  }
+}
+
+function reverseRoute() {
+  routes[activeRouteIdx].hexes.reverse();
+  refreshUi();
+}
+
+function clearRoute() {
+  routes[activeRouteIdx].hexes = [];
+  refreshUi();
+}
+
+function addHexToActiveRoute(hexId) {
+  const rt = routes[activeRouteIdx];
+  const len = rt.hexes.length;
+  if (len === 0) {
+    rt.hexes.push(hexId);
+    refreshUi();
+    return;
+  }
+  const last = rt.hexes[len - 1];
+  if (last === hexId) return;
+  if (len >= 2 && rt.hexes[len - 2] === hexId) {
+    rt.hexes.pop();
+    refreshUi();
+    return;
+  }
+  if (len < 8 && sim.areAdjacent(last, hexId) && !rt.hexes.includes(hexId)) {
+    rt.hexes.push(hexId);
+    refreshUi();
+  }
+}
+
+function refreshUi() {
+  const t = I18N[lang];
+  document.getElementById("subTitle").textContent = t.sub;
+  document.getElementById("layPop").textContent = t.popLayer;
+  document.getElementById("lblPt").textContent = t.pt;
+  document.getElementById("lblShift").textContent = t.shift;
+  document.getElementById("lblSubsidy").textContent = t.subPot;
+  document.getElementById("lblScore").textContent = t.score;
+  document.getElementById("legendLabel").textContent = t.drawHint;
+
+  document.getElementById("cityInfo").textContent =
+    `${sim.hexCount}z • ${Math.round(sim.population / 1000)}k pop`;
+
+  const metrics = sim.evaluateNetwork(routes);
+  document.getElementById("valPt").textContent = metrics.ptCarried.toLocaleString();
+  const activeExists = routes.some(r => r.hexes.length >= 2);
+  document.getElementById("valShift").textContent = activeExists
+    ? `${metrics.livePtPct}% pop (base ${metrics.baselinePtPct}%)`
+    : `0% pop (base ${metrics.baselinePtPct}%)`;
+  document.getElementById("valShift").style.color = !activeExists ? "#94a3b8" : (metrics.livePtPct >= metrics.baselinePtPct ? "#34d399" : "#f87171");
+  document.getElementById("valSubsidy").textContent = `${metrics.subsidyRemaining} 🪙`;
+  document.getElementById("valSubsidy").style.color = metrics.subsidyRemaining < 0 ? "#ef4444" : "#facc15";
+
+  STPHBest.update("ruta_rush_" + metroKey, metrics.score);
+  const bestAll = STPHBest.update("ruta_rush", metrics.score);
+  document.getElementById("valScore").textContent = `${metrics.score} / 100`;
+  document.getElementById("bestRutaTxt").textContent = `Best: ${bestAll}`;
+
+  const curRt = routes[activeRouteIdx];
+  document.getElementById("freqVal").textContent = `${curRt.freq} trips/hr`;
+  document.getElementById("capVal").textContent = `Cap: ${curRt.freq * BUS_CAPACITY}/hr (35-pax bus)`;
+  document.getElementById("revVal").textContent = "₱" + Math.round(metrics.totalRevPesos / 1000) + "k";
+  document.getElementById("costVal").textContent = "₱" + Math.round(metrics.totalCostPesos / 1000) + "k";
+  document.getElementById("fbVal").textContent = metrics.fareboxPct + "%";
+  const netLblEl = document.getElementById("netLbl");
+  const netValEl = document.getElementById("netVal");
+  if (metrics.netParacoins > 0) {
+    netLblEl.textContent = "Surplus:";
+    netValEl.textContent = `+${metrics.netParacoins} 🪙`;
+    netValEl.style.color = "#34d399";
+  } else {
+    const usedCoins = Math.abs(metrics.netParacoins);
+    netLblEl.textContent = "Subsidy Used:";
+    netValEl.textContent = `${usedCoins} 🪙`;
+    netValEl.style.color = metrics.subsidyRemaining < 0 ? "#ef4444" : (usedCoins > 0 ? "#facc15" : "#94a3b8");
+  }
+
+  const pillsEl = document.getElementById("routePills");
+  pillsEl.innerHTML = "";
+  routes.forEach((rt, idx) => {
+    const b = document.createElement("button");
+    b.className = `r-pill${idx === activeRouteIdx ? " active" : ""}`;
+    const pathStr = rt.hexes.length ? rt.hexes.map(h => sim.zones[h].label).join("-") : "Empty";
+    b.innerHTML = `<span class="swatch" style="background:${rt.color};"></span>R${idx + 1} (${pathStr})`;
+    b.onclick = () => selectRoute(idx);
+    pillsEl.appendChild(b);
+  });
+
+  drawHexMap(metrics);
+}
+
+function drawHexMap(metrics = sim.evaluateNetwork(routes)) {
+  const rect = canvas.parentElement.getBoundingClientRect();
+  const dpr = window.devicePixelRatio || 1;
+  canvas.width = rect.width * dpr;
+  canvas.height = rect.height * dpr;
+  ctx.scale(dpr, dpr);
+
+  const w = rect.width, h = rect.height;
+  ctx.clearRect(0, 0, w, h);
+
+  const hexR = Math.min(w, h) / 11.8;
+  const cx = w / 2, cy = h / 2 - 8;
+  hexCenters = [];
+
+  const maxPop = Math.max(...sim.zones.map(z => z.pop));
+
+  // 1. Draw Hex Zones with Yellow -> Orange -> Red colorway exclusively for Population
+  sim.zones.forEach((z, idx) => {
+    const x = cx + hexR * Math.sqrt(3) * (z.q + z.r / 2);
+    const y = cy + hexR * 1.5 * z.r;
+    hexCenters[idx] = { x, y };
+
+    let useDarkInk = false;
+    if (layer === "pt") {
+      const activeExists = routes.some(r => r.hexes.length >= 2);
+      const shownShare = activeExists && metrics.zoneLivePtShare ? metrics.zoneLivePtShare[idx] : z.ptShare;
+      const ratio = Math.max(0, Math.min(1, shownShare / 0.85));
+      const lightness = Math.round(18 + ratio * 46);
+      ctx.fillStyle = `hsl(202, 78%, ${lightness}%)`;
+      useDarkInk = lightness > 44;
+    } else {
+      const clamped = Math.max(0, Math.min(1, z.pop / maxPop));
+      const hue = Math.round(54 - clamped * 50);
+      const light = Math.round(62 - clamped * 18);
+      ctx.fillStyle = `hsl(${hue}, 90%, ${light}%)`;
+      useDarkInk = clamped <= 0.62;
+    }
+
+    drawHexPoly(x, y, hexR - 2);
+    ctx.fill();
+    ctx.lineWidth = 1.5;
+    ctx.strokeStyle = "#1e293b";
+    ctx.stroke();
+
+    ctx.fillStyle = useDarkInk ? "#0f172a" : "#ffffff";
+    ctx.font = "900 12px system-ui, sans-serif";
+    ctx.textAlign = "center";
+    ctx.fillText(z.label, x, y - 2);
+
+    ctx.font = "800 8.5px system-ui, sans-serif";
+    const activeExists = routes.some(r => r.hexes.length >= 2);
+    const shownShare = activeExists && metrics.zoneLivePtShare ? metrics.zoneLivePtShare[idx] : z.ptShare;
+    const subVal = layer === "pt"
+      ? `${Math.round(shownShare * 100)}% PT`
+      : `${Math.round(z.pop / 1000)}k`;
+    ctx.fillText(subVal, x, y + 10);
+  });
+
+  // 2. Top OD Desire Lines Overlay (when toggled)
+  if (layer === "od") {
+    sim.topOdPairs.slice(0, 8).forEach(pair => {
+      const pA = hexCenters[pair.a], pB = hexCenters[pair.b];
+      ctx.save();
+      ctx.strokeStyle = "rgba(250, 204, 21, 0.55)";
+      ctx.lineWidth = 3;
+      ctx.setLineDash([4, 4]);
+      ctx.beginPath();
+      ctx.moveTo(pA.x, pA.y);
+      ctx.lineTo(pB.x, pB.y);
+      ctx.stroke();
+      ctx.restore();
+    });
+  }
+
+  // 3. Draw Player Bus Routes
+  routes.forEach((rt, rIdx) => {
+    if (rt.hexes.length < 2) return;
+    ctx.save();
+    ctx.strokeStyle = rt.color;
+    ctx.lineWidth = rIdx === activeRouteIdx ? 5.5 : 3.5;
+    ctx.lineCap = "round";
+    ctx.lineJoin = "round";
+    const offset = ((rIdx % 5) - 2) * 2.2;
+    ctx.beginPath();
+    rt.hexes.forEach((hId, step) => {
+      const pt = hexCenters[hId];
+      if (step === 0) ctx.moveTo(pt.x + offset, pt.y + offset);
+      else ctx.lineTo(pt.x + offset, pt.y + offset);
+    });
+    ctx.stroke();
+    ctx.restore();
+  });
+
+  // 4. Hub Markers (3+ routes meeting)
+  metrics.hexRouteCounts.forEach((cnt, idx) => {
+    if (cnt >= 3) {
+      const pt = hexCenters[idx];
+      ctx.fillStyle = "#facc15";
+      ctx.beginPath();
+      ctx.arc(pt.x + hexR * 0.45, pt.y - hexR * 0.45, 5, 0, Math.PI * 2);
+      ctx.fill();
+    }
+  });
+}
+
+function drawHexPoly(x, y, r) {
+  ctx.beginPath();
+  for (let i = 0; i < 6; i++) {
+    const angle = (Math.PI / 180) * (60 * i - 30);
+    const px = x + r * Math.cos(angle);
+    const py = y + r * Math.sin(angle);
+    if (i === 0) ctx.moveTo(px, py);
+    else ctx.lineTo(px, py);
+  }
+  ctx.closePath();
+}
+
+function getHexAtPoint(clientX, clientY) {
+  const rect = canvas.getBoundingClientRect();
+  const x = clientX - rect.left;
+  const y = clientY - rect.top;
+  let bestId = -1, bestDist = 26;
+  hexCenters.forEach((pt, idx) => {
+    const d = Math.hypot(pt.x - x, pt.y - y);
+    if (d < bestDist) {
+      bestDist = d;
+      bestId = idx;
+    }
+  });
+  return bestId;
+}
+
+canvas.addEventListener("pointerdown", e => {
+  isDrawing = true;
+  const id = getHexAtPoint(e.clientX, e.clientY);
+  if (id >= 0) addHexToActiveRoute(id);
+});
+canvas.addEventListener("pointermove", e => {
+  if (!isDrawing) return;
+  const id = getHexAtPoint(e.clientX, e.clientY);
+  if (id >= 0) addHexToActiveRoute(id);
+});
+window.addEventListener("pointerup", () => { isDrawing = false; });
+
+function openInstructionsModal() {
+  isPaused = true;
+  const t = I18N[lang];
+  document.getElementById("modalEmoji").textContent = "🚌🗺️";
+  document.getElementById("modalTitle").textContent = t.instTitle;
+  document.getElementById("modalSub").textContent = `${sim.metro.name} • ${t.instSub}`;
+  document.getElementById("modalDynamic").innerHTML = t.instHtml;
+  document.getElementById("modal").classList.remove("hidden");
+}
+
+function openOdModal() {
+  isPaused = true;
+  document.getElementById("modalEmoji").textContent = "📊🔀";
+  document.getElementById("modalTitle").textContent = `${sim.metro.name} OD Matrix`;
+  document.getElementById("modalSub").textContent = "Top daily commuter corridors (Public Transport + Car Demand)";
+
+  let html = `<div class="od-table-wrap"><table class="od-table">
+    <tr><th>Corridor</th><th>Districts</th><th>Daily Trips</th><th>PT Split</th></tr>`;
+  sim.topOdPairs.slice(0, 12).forEach(p => {
+    const zA = sim.zones[p.a], zB = sim.zones[p.b];
+    const ptPct = Math.round((p.pt / Math.max(1, p.total)) * 100);
+    html += `<tr>
+      <td><b>${zA.label} ⇄ ${zB.label}</b></td>
+      <td>${zA.district} – ${zB.district}</td>
+      <td>${p.total.toLocaleString()}</td>
+      <td style="color:#38bdf8;">${ptPct}% PT</td>
+    </tr>`;
+  });
+  html += `</table></div>`;
+  document.getElementById("modalDynamic").innerHTML = html;
+  document.getElementById("modal").classList.remove("hidden");
+}
+
+
+function toggleEndView(show, modalId) {
+  const modal = document.getElementById(modalId);
+  let pill = document.getElementById('reopenScorePill');
+  if (!pill) {
+    pill = document.createElement('button');
+    pill.id = 'reopenScorePill';
+    pill.type = 'button';
+    pill.textContent = '📊 Score Card';
+    pill.style.cssText = 'position:fixed;left:50%;bottom:16px;transform:translateX(-50%);z-index:55;background:#0B3B96;color:#fff;border:1.5px solid #F8D01E;border-radius:999px;padding:9px 16px;font:800 12px system-ui,sans-serif;box-shadow:0 6px 20px rgba(0,0,0,0.5);cursor:pointer;white-space:nowrap;';
+    document.body.appendChild(pill);
+  }
+  pill.onclick = () => toggleEndView(true, modalId);
+  if (modal) modal.classList.toggle('hidden', !show);
+  pill.style.display = show ? 'none' : 'block';
+}
+function hideReopenPill() {
+  const pill = document.getElementById('reopenScorePill');
+  if (pill) pill.style.display = 'none';
+}
+
+function submitPlan() {
+  clearInterval(timerId);
+  planSubmitted = true;
+  hideReopenPill();
+  const m = sim.evaluateNetwork(routes);
+  const zFrom = sim.zones[m.biggestUnserved.from];
+  const zTo = sim.zones[m.biggestUnserved.to];
+  const metroBest = STPHBest.update("ruta_rush_" + metroKey, m.score);
+  const allTimeBest = STPHBest.update("ruta_rush", m.score);
+
+  document.getElementById("modalEmoji").textContent = m.score >= 75 ? "🏆🚌" : "🗺️🚌";
+  document.getElementById("modalTitle").textContent = `${m.score}/100 — ${m.tierLabel}`;
+  document.getElementById("modalSub").textContent = `${sim.metro.name} 35-Pax Bus Report (Metro Best: ${metroBest} · All-Time: ${allTimeBest})`;
+  window.getShareSummary = function() {
+    return `🗺️ Ruta Rush: Planado Mo Mismo (STPH Parasol): Scored ${m.score}/100 (${m.tierLabel}) designing a 35-pax bus network for ${sim.metro.name} (+${m.carShifted.toLocaleString()} car riders shifted)! #SafeTravelPH #BiyaheGames`;
+  };
+  document.getElementById("modalDynamic").innerHTML = `
+    <div class="report-box">
+      • Population Using PT: <b style="color:${m.livePtPct >= m.baselinePtPct ? '#34d399' : '#f87171'};">${m.livePtPop.toLocaleString()} / ${sim.population.toLocaleString()} (${m.livePtPct}%)</b> (Baseline: <b>${m.baselinePtPop.toLocaleString()} / ${sim.population.toLocaleString()} · ${m.baselinePtPct}%</b>)<br>
+      • Baseline PT Residents Retained: <b>${m.retainedPtPop.toLocaleString()} / ${m.baselinePtPop.toLocaleString()}</b> (${m.defectedPtPop.toLocaleString()} defected to private/unserved)<br>
+      • Private Mode Shifted (≥${m.thresholdFreq}/hr, ≤${waitSurvey.switch}m wait): <b style="color:#34d399;">+${m.shiftedPop.toLocaleString()} people</b> (${m.totalRiders.toLocaleString()} total PT trips/day)<br>
+      • Farebox Recovery Ratio: <b>${m.fareboxPct}%</b><br>
+      • ${m.netParacoins > 0 ? `Operating Surplus: <b style="color:#34d399;">+${m.netParacoins} paracoins</b>` : `Subsidy Used: <b style="color:${m.subsidyRemaining < 0 ? '#ef4444' : '#facc15'};">${Math.abs(m.netParacoins)} / ${sim.subsidyParacoins} paracoins</b>`} • Remaining: <b style="color:${m.subsidyRemaining < 0 ? '#ef4444' : '#facc15'};">${m.subsidyRemaining} 🪙</b><br>
+      <hr style="border-color:#2d3b59;margin:8px 0;">
+      <b>Biggest Unserved Demand:</b><br>
+      ${zFrom.label} (${zFrom.district}) to ${zTo.label} (${zTo.district}): <b>${m.biggestUnserved.total.toLocaleString()} trips/day</b> nobody is serving yet!
+    </div>
+<div style="display:grid;grid-template-columns:1.25fr 1fr;gap:8px;width:100%;margin-top:8px;">
+  <button type="button" onclick="STPHShare.shareScreenshot()" style="min-height:42px;border-radius:11px;border:none;background:#0B3B96;color:#ffffff;font-weight:800;font-size:12.5px;cursor:pointer;">📤 Share Screenshot</button>
+  <button type="button" onclick="STPHShare.copyLink()" style="min-height:42px;border-radius:11px;border:1.5px solid #38bdf8;background:rgba(56,189,248,0.14);color:#7dd3fc;font-weight:800;font-size:12.5px;cursor:pointer;">🔗 Copy Link</button>
+</div>
+`;
+  document.getElementById("modal").classList.remove("hidden");
+}
+
+function closeModal() {
+  isPaused = false;
+  document.getElementById("modal").classList.add("hidden");
+  if (planSubmitted) {
+    toggleEndView(false, "modal");
+  }
+}
+
+window.addEventListener("resize", () => drawHexMap());
+newCity(true);
+</script>
+<script>
+const STPHShare = {
+  url: "https://safetravelph.org/virtual-games",
+  toast(msg) {
+    let el = document.getElementById("stphShareToast");
+    if (!el) {
+      el = document.createElement("div");
+      el.id = "stphShareToast";
+      el.style.cssText = "position:fixed;left:50%;bottom:22px;transform:translateX(-50%);background:#0B3B96;color:#fff;border:1.5px solid #F8D01E;padding:9px 16px;border-radius:999px;font:700 12px system-ui,sans-serif;z-index:9999;box-shadow:0 8px 24px rgba(0,0,0,0.45);transition:opacity 0.2s;";
+      document.body.appendChild(el);
+    }
+    el.textContent = msg;
+    el.style.opacity = "1";
+    clearTimeout(el._t);
+    el._t = setTimeout(() => { el.style.opacity = "0"; }, 2200);
+  },
+  shareScreenshot(customText) {
+    const text = customText || (typeof window.getShareSummary === "function" ? window.getShareSummary() : "Check out my SafeTravelPH Biyahe Games score! #SafeTravelPH #BiyaheGames");
+    if (window.ParasolShare && typeof window.ParasolShare.shareResultWithScreenshot === "function") {
+      window.ParasolShare.shareResultWithScreenshot(text, this.url);
+    } else if (navigator.share) {
+      navigator.share({ title: "SafeTravelPH Biyahe Games", text: text, url: this.url }).catch(() => {});
+    } else {
+      this.copyLink(text);
+      this.toast("Browser mode: Score & link copied!");
+    }
+  },
+  copyLink(customText) {
+    const text = customText || (typeof window.getShareSummary === "function" ? window.getShareSummary() : "Play SafeTravelPH Biyahe Games!");
+    const payload = `${text}\n${this.url}`;
+    if (window.ParasolShare && typeof window.ParasolShare.copyLink === "function") {
+      window.ParasolShare.copyLink(this.url, text);
+      this.toast("🔗 Link & score copied!");
+      return;
+    }
+    const done = (ok) => this.toast(ok ? "🔗 Link & score copied!" : "Copy failed — screenshot this screen!");
+    if (navigator.clipboard && window.isSecureContext) {
+      navigator.clipboard.writeText(payload).then(() => done(true), () => this._legacyCopy(payload, done));
+    } else {
+      this._legacyCopy(payload, done);
+    }
+  },
+  _legacyCopy(text, done) {
+    try {
+      const ta = document.createElement("textarea");
+      ta.value = text;
+      ta.style.position = "fixed";
+      ta.style.opacity = "0";
+      document.body.appendChild(ta);
+      ta.select();
+      const ok = document.execCommand("copy");
+      ta.remove();
+      done(ok);
+    } catch (e) { done(false); }
+  }
+};
+</script>
+</body>
+</html>

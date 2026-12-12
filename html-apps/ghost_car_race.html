@@ -1,0 +1,933 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>Ghost Car Race: PUV vs. Ghost Cars — STPH Parasol</title>
+<style>
+  * { box-sizing: border-box; user-select: none; -webkit-tap-highlight-color: transparent; }
+  body {
+    margin: 0; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+    background: #090d16; color: #f8fafc;
+    display: flex; justify-content: center; align-items: center; min-height: 100vh;
+  }
+  #app {
+    width: 100%; max-width: 430px; height: 100vh; max-height: 820px;
+    background: #111827; border: 1px solid #1e293b; border-radius: 20px;
+    display: flex; flex-direction: column; padding: 13px; position: relative; overflow: hidden;
+  }
+  header {
+    display: flex; justify-content: space-between; align-items: center; padding-bottom: 8px; gap: 6px;
+  }
+  .pill {
+    background: rgba(56,189,248,0.15); color: #38bdf8; padding: 4px 10px;
+    border-radius: 999px; font-size: 10.5px; font-weight: 800; letter-spacing: 0.02em;
+  }
+  .timer { font-weight: 800; color: #fbbf24; font-size: 14px; font-variant-numeric: tabular-nums; }
+
+  .scoreboard {
+    display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-bottom: 7px;
+  }
+  .sb-card {
+    border-radius: 12px; padding: 7px 9px; font-size: 11px;
+  }
+  .sb-bus { background: rgba(16,185,129,0.14); border: 1px solid #10b981; }
+  .sb-cars { background: rgba(239,68,68,0.14); border: 1px solid #ef4444; }
+  .sb-card b { display: block; font-size: 14px; margin-top: 2px; }
+
+  .tel-bar {
+    background: #0f172a; border: 1px solid #1e293b; border-radius: 10px;
+    padding: 6px 9px; font-size: 11px; color: #94a3b8; margin-bottom: 7px;
+    display: flex; flex-direction: column; gap: 5px;
+  }
+  .tel-row { display: flex; justify-content: space-between; align-items: center; gap: 6px; }
+  .gps-btn {
+    background: #1e293b; color: #38bdf8; border: 1px solid #334155;
+    border-radius: 6px; padding: 2px 8px; font-size: 10px; font-weight: 700; cursor: pointer;
+  }
+  .pax-live-ctrl {
+    display: inline-flex; align-items: center; gap: 4px;
+    background: #1e293b; border: 1px solid #334155; border-radius: 7px; padding: 2px 5px;
+  }
+  .pax-step {
+    background: #334155; color: #f8fafc; border: none; border-radius: 5px;
+    width: 22px; height: 22px; font-weight: 900; font-size: 13px; cursor: pointer;
+    display: grid; place-items: center;
+  }
+  .pax-step:active { background: #38bdf8; color: #082f49; }
+
+  .track-area {
+    flex: 1; display: grid; grid-template-columns: 1fr 1fr; gap: 9px;
+    background: #0f172a; border: 1px solid #334155; border-radius: 16px;
+    padding: 9px; position: relative; overflow: hidden; min-height: 220px;
+  }
+  .lane {
+    position: relative; border-radius: 12px; overflow: hidden;
+    display: flex; flex-direction: column; justify-content: space-between; padding: 8px;
+  }
+  .lane-bus { background: linear-gradient(180deg, #064e3b 0%, #111827 100%); border: 1px solid #059669; }
+  .lane-cars { background: linear-gradient(180deg, #450a0a 0%, #111827 100%); border: 1px solid #b91c1c; }
+  .lane-header { font-size: 10.5px; font-weight: 800; text-align: center; z-index: 2; line-height: 1.25; }
+  .north-tag {
+    display: inline-block; font-size: 9px; font-weight: 900; letter-spacing: 0.06em;
+    color: rgba(248,250,252,0.75); background: rgba(15,23,42,0.55);
+    padding: 1px 6px; border-radius: 999px; margin-top: 2px;
+  }
+  .road-strip {
+    position: absolute; top: 0; bottom: 0; left: 50%; width: 3px; transform: translateX(-50%);
+    background: repeating-linear-gradient(180deg, rgba(255,255,255,0.28) 0 16px, transparent 16px 32px);
+    animation: roadScrollNorth 1.1s linear infinite;
+  }
+  @keyframes roadScrollNorth {
+    from { background-position-y: 0; }
+    to { background-position-y: 32px; }
+  }
+  .racer {
+    position: absolute; left: 50%; transform: translateX(-50%);
+    text-align: center; transition: bottom 0.5s ease; z-index: 5; width: 94%;
+    display: flex; flex-direction: column; align-items: center;
+  }
+  .veh-svg-wrap {
+    filter: drop-shadow(0 6px 10px rgba(0,0,0,0.65));
+    display: flex; justify-content: center; align-items: center;
+  }
+  .car-swarm {
+    display: flex; flex-direction: column; align-items: center; gap: 3px;
+    background: rgba(15,23,42,0.72); padding: 5px 6px; border-radius: 10px;
+    border: 1px solid rgba(248,113,113,0.28);
+  }
+  .car-swarm-row {
+    display: flex; justify-content: center; gap: 3px;
+  }
+  .smog-badge {
+    font-size: 9.5px; background: #7f1d1d; color: #fecaca; padding: 2px 6px;
+    border-radius: 6px; margin-top: 4px; font-weight: 700; display: inline-block;
+  }
+
+  .powerups {
+    display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 7px;
+  }
+  .pu-btn {
+    background: #1e293b; border: 1px solid #334155; color: #f8fafc;
+    border-radius: 12px; padding: 9px 7px; font-size: 10.5px; font-weight: 700;
+    cursor: pointer; text-align: center; line-height: 1.25;
+  }
+  .pu-btn:hover:not(:disabled) { border-color: #38bdf8; }
+  .pu-btn:disabled { opacity: 0.45; cursor: not-allowed; }
+  .pu-cost { display: block; color: #fbbf24; font-size: 9.5px; margin-top: 2px; }
+
+  .ticker {
+    margin-top: 7px; background: #1e293b; border-radius: 10px; padding: 6px 9px;
+    font-size: 10.5px; color: #cbd5e1; text-align: center; line-height: 1.3;
+  }
+
+  /* Start & End Overlay Screens */
+  .screen {
+    position: absolute; inset: 0; background: #111827; padding: 18px 18px 20px;
+    display: flex; flex-direction: column; justify-content: space-between; text-align: center; z-index: 30;
+    overflow-y: auto;
+  }
+  .hidden { display: none !important; }
+
+  .setup-card {
+    background: #1e293b; border: 1px solid #334155; border-radius: 14px;
+    padding: 11px; text-align: left; display: flex; flex-direction: column; gap: 10px;
+  }
+  .field-label {
+    font-size: 10.5px; font-weight: 800; text-transform: uppercase;
+    letter-spacing: 0.05em; color: #94a3b8; margin-bottom: 4px; display: block;
+  }
+  .veh-grid {
+    display: grid; grid-template-columns: repeat(2, 1fr); gap: 6px;
+  }
+  .opt-pill {
+    background: #0f172a; border: 1.5px solid #334155; color: #cbd5e1;
+    border-radius: 10px; padding: 7px 8px; font-size: 11.5px; font-weight: 700;
+    cursor: pointer; text-align: left; display: flex; align-items: center; gap: 7px;
+  }
+  .opt-pill small { display: block; font-size: 9.5px; color: #64748b; font-weight: 600; }
+  .opt-pill.active {
+    border-color: #38bdf8; background: rgba(56,189,248,0.16); color: #ffffff;
+  }
+  .opt-pill.active small { color: #7dd3fc; }
+
+  .fuel-grid {
+    display: grid; grid-template-columns: 1fr 1fr; gap: 6px;
+  }
+  .fuel-pill {
+    background: #0f172a; border: 1.5px solid #334155; color: #cbd5e1;
+    border-radius: 10px; padding: 8px 10px; font-size: 11.5px; font-weight: 800;
+    cursor: pointer; text-align: center;
+  }
+  .fuel-pill.active-ice {
+    border-color: #f59e0b; background: rgba(245,158,11,0.16); color: #fde68a;
+  }
+  .fuel-pill.active-ev {
+    border-color: #10b981; background: rgba(16,185,129,0.18); color: #a7f3d0;
+  }
+
+  .pax-input-row {
+    display: flex; align-items: center; justify-content: space-between; gap: 8px;
+    background: #0f172a; border: 1px solid #334155; border-radius: 10px; padding: 6px 10px;
+  }
+  .pax-stepper {
+    display: flex; align-items: center; gap: 6px;
+  }
+  .big-step {
+    width: 34px; height: 34px; border-radius: 8px; border: 1px solid #475569;
+    background: #1e293b; color: #f8fafc; font-size: 18px; font-weight: 900; cursor: pointer;
+  }
+  .big-step:active { background: #38bdf8; color: #082f49; }
+  input.pax-num {
+    width: 62px; height: 34px; border-radius: 8px; border: 1.5px solid #38bdf8;
+    background: #111827; color: #facc15; font-size: 16px; font-weight: 900;
+    text-align: center; user-select: text;
+  }
+
+  .impact-preview {
+    background: rgba(16,185,129,0.12); border: 1px solid rgba(16,185,129,0.35);
+    border-radius: 10px; padding: 8px 10px; font-size: 11.5px; color: #d1fae5; line-height: 1.38;
+  }
+
+  .btn-primary {
+    background: #38bdf8; color: #082f49; border: none; padding: 13px;
+    border-radius: 12px; font-weight: 900; font-size: 14.5px; cursor: pointer; width: 100%;
+  }
+
+  /* Real-World Layman Impact Dialog */
+  .impact-modal {
+    display: none; position: fixed; inset: 0; background: rgba(9, 13, 22, 0.90);
+    z-index: 70; justify-content: center; align-items: center; padding: 18px;
+  }
+  .impact-card {
+    max-width: 380px; width: 100%; background: #1e293b; border: 2px solid #38bdf8;
+    border-radius: 20px; padding: 20px; text-align: left; color: #f8fafc;
+    box-shadow: 0 20px 50px rgba(0,0,0,0.7);
+  }
+  .impact-tag {
+    display: inline-block; background: rgba(56,189,248,0.18); color: #7dd3fc;
+    font-size: 10.5px; font-weight: 800; letter-spacing: 0.05em; text-transform: uppercase;
+    padding: 3px 9px; border-radius: 999px; margin-bottom: 8px;
+  }
+  .impact-box {
+    background: #0f172a; border-left: 3.5px solid #10b981; border-radius: 10px;
+    padding: 11px 12px; font-size: 13px; line-height: 1.5; color: #e2e8f0; margin: 10px 0;
+  }
+  .impact-stat {
+    background: rgba(250, 204, 21, 0.12); border: 1px solid rgba(250, 204, 21, 0.35);
+    border-radius: 10px; padding: 9px 11px; font-size: 12px; color: #fef08a; line-height: 1.4;
+  }
+</style>
+<script src="lifecycle.js"></script><link rel="stylesheet" href="mobile.css"></head>
+<body>
+<div id="app">
+  <header>
+    <div class="pill" id="headerPill">🏁 1 BUS VS. 35 GHOST CARS</div>
+    <div style="display:flex;align-items:center;gap:6px;">
+      <button onclick="openHelp()" style="background:#1e293b;color:#f8fafc;border:1px solid #334155;border-radius:8px;padding:3px 8px;font-size:11px;font-weight:800;cursor:pointer;" title="Instructions">❓</button>
+      <div class="timer" id="timer">02:30</div>
+    </div>
+  </header>
+
+  <div class="scoreboard">
+    <div class="sb-card sb-bus">
+      <span style="color:#6ee7b7;" id="sbVehTitle">🚌 BUS (45 PAX)</span>
+      <b id="busCo2" style="color:#34d399;">0.00 kg CO₂ avoided</b>
+      <span id="busDist" style="color:#94a3b8;">0.00 km covered</span>
+    </div>
+    <div class="sb-card sb-cars">
+      <span style="color:#fca5a5;">🚗 <span id="carCountLabel">35</span> GHOST CARS</span>
+      <b id="carExt" style="color:#f87171;">₱0 externality tab</b>
+      <span id="carDelay" style="color:#94a3b8;">0 person-hrs lost</span>
+    </div>
+  </div>
+
+  <div class="tel-bar">
+    <div class="tel-row">
+      <span>Speed: <b id="speedTxt" style="color:#34d399;">30 km/h</b> · Best: <b id="bestRaceVal" style="color:#fbbf24;">0 🪙</b></span>
+      <div class="pax-live-ctrl" title="Adjust Onboard Passengers">
+        <span style="font-size:10px;color:#cbd5e1;font-weight:700;">Pax:</span>
+        <button class="pax-step" onclick="adjustPax(-1)">−</button>
+        <b id="livePaxVal" style="color:#facc15;min-width:22px;text-align:center;">45</b>
+        <button class="pax-step" onclick="adjustPax(1)">+</button>
+      </div>
+    </div>
+    <div id="sliderRow" style="display:flex;align-items:center;gap:8px;">
+      <span>Speed:</span>
+      <input type="range" id="speedSlider" min="0" max="65" value="30" style="flex:1;accent-color:#38bdf8;" oninput="setSpeed(this.value)">
+      <button class="gps-btn" id="gpsBtn" onclick="toggleGps()">Live GPS</button>
+    </div>
+  </div>
+
+  <div class="track-area">
+    <div class="lane lane-bus">
+      <div class="lane-header" id="laneBusHeader" style="color:#34d399;">BUS LANE<br><small>1 ICE = 45 People</small><br><span class="north-tag">▲ NORTHBOUND</span></div>
+      <div class="road-strip" id="busRoadStrip"></div>
+      <div class="racer" id="busRacer" style="bottom:10%;">
+        <div class="veh-svg-wrap" id="laneVehIcon"></div>
+        <div style="font-size:9.5px;background:#065f46;padding:2px 6px;border-radius:6px;font-weight:800;display:inline-block;margin-top:3px;" id="powerBadge">⛽ Combustion</div>
+        <div style="font-size:10px;background:#0f172a;border:1px solid #10b981;padding:2px 6px;border-radius:6px;font-weight:800;margin-top:2px;" id="creditsBadge">10 🪙 Credits</div>
+      </div>
+    </div>
+
+    <div class="lane lane-cars">
+      <div class="lane-header" style="color:#fca5a5;">MIXED TRAFFIC<br><small><span id="carSub">35</span> Cars = <span id="carPaxSub">45</span> People</small><br><span class="north-tag">▲ NORTHBOUND</span></div>
+      <div class="road-strip" id="carRoadStrip"></div>
+      <div class="racer" id="carRacer" style="bottom:10%;">
+        <div class="car-swarm" id="carIcons"></div>
+        <div class="smog-badge" id="smogTag">💨 High Smog & Gridlock</div>
+      </div>
+    </div>
+  </div>
+
+  <div class="powerups">
+    <button class="pu-btn" id="puShift" onclick="modeShift()">
+      🚌 Convert 5 Car Drivers to Riders
+      <span class="pu-cost">Cost: 8 Game carbon points</span>
+    </button>
+    <button class="pu-btn" id="puSignal" onclick="busPriority()">
+      🚦 Activate Transit Green-Wave
+      <span class="pu-cost">Cost: 6 Game carbon points</span>
+    </button>
+  </div>
+
+  <div class="ticker" id="ticker">
+    35 cars need ~10x more road space than 1 bus carrying the same 45 people!
+  </div>
+
+  <!-- Pre-Game Setup & Instructions Screen (Gates 2:30 Countdown) -->
+  <div class="screen" id="startScreen">
+    <div>
+      <div style="font-size:32px;line-height:1;">🚌🚐🚙🏁🚗</div>
+      <h1 style="margin:6px 0 3px;font-size:21px;">Ghost Car Race</h1>
+      <p style="color:#94a3b8;font-size:12px;line-height:1.4;margin:0;">
+        Configure your public transport vehicle and how many commuters are riding onboard right now, then race northbound against the equivalent fleet of private cars!
+      </p>
+    </div>
+
+    <div class="setup-card">
+      <div>
+        <span class="field-label">1. Select Public Transport Vehicle</span>
+        <div class="veh-grid" id="vehGrid">
+          <button type="button" class="opt-pill active" data-veh="bus" onclick="selectVehicle('bus')">
+            <span id="optIcon-bus"></span>
+            <div>Bus<small>Typical: 45 pax (max 65)</small></div>
+          </button>
+          <button type="button" class="opt-pill" data-veh="mpuj" onclick="selectVehicle('mpuj')">
+            <span id="optIcon-mpuj"></span>
+            <div>Modern PUV<small>Typical: 26 pax (max 35)</small></div>
+          </button>
+          <button type="button" class="opt-pill" data-veh="jeepney" onclick="selectVehicle('jeepney')">
+            <span id="optIcon-jeepney"></span>
+            <div>Jeepney<small>Typical: 18 pax (max 24)</small></div>
+          </button>
+          <button type="button" class="opt-pill" data-veh="uv" onclick="selectVehicle('uv')">
+            <span id="optIcon-uv"></span>
+            <div>UV Express<small>Typical: 14 pax (max 18)</small></div>
+          </button>
+        </div>
+      </div>
+
+      <div>
+        <span class="field-label">2. Powertrain Type</span>
+        <div class="fuel-grid">
+          <button type="button" class="fuel-pill active-ice" id="fuelIceBtn" onclick="selectFuel('combustion')">
+            ⛽ Combustion (Diesel)
+          </button>
+          <button type="button" class="fuel-pill" id="fuelEvBtn" onclick="selectFuel('electric')">
+            ⚡ Electric (Zero-Tailpipe)
+          </button>
+        </div>
+      </div>
+
+      <div>
+        <span class="field-label">3. Manual Onboard Passengers (Count People!)</span>
+        <div class="pax-input-row">
+          <div style="font-size:12px;color:#cbd5e1;font-weight:700;">
+            People onboard:
+            <div style="font-size:10px;color:#64748b;" id="capHint">Max capacity: 65 pax</div>
+          </div>
+          <div class="pax-stepper">
+            <button type="button" class="big-step" onclick="stepSetupPax(-1)">−</button>
+            <input type="number" id="paxInput" class="pax-num" min="1" max="80" value="45" oninput="onPaxInputChange(this.value)">
+            <button type="button" class="big-step" onclick="stepSetupPax(1)">+</button>
+          </div>
+        </div>
+      </div>
+
+      <div class="impact-preview" id="setupPreview">
+        👥 <b>45 passengers</b> in 1 Combustion Bus replaces <b>35 Ghost Cars</b> (~1.3 pax/car) and saves <b>14×</b> road space!
+      </div>
+    </div>
+
+    <button class="btn-primary" onclick="startGame()">▶ Start 2:30 Corridor Race</button>
+  </div>
+
+  <!-- End Screen -->
+  <div class="screen hidden" id="endScreen" style="justify-content:center;">
+    <div style="font-size:46px;">🏆🌍</div>
+    <h2 style="margin:8px 0 4px;">Corridor Comparison Report</h2>
+    <p style="color:#94a3b8;font-size:13px;" id="endSubtitle">Here’s what happened over the same stretch of road:</p>
+    <div style="background:#1e293b;padding:14px;border-radius:14px;text-align:left;font-size:13px;line-height:1.6;margin:12px 0;" id="finalReport"></div>
+    <div style="display:grid;grid-template-columns:1.25fr 1fr;gap:8px;width:100%;margin-top:8px;">
+      <button type="button" onclick="STPHShare.shareScreenshot()" style="min-height:42px;border-radius:11px;border:none;background:#0B3B96;color:#ffffff;font-weight:800;font-size:12.5px;cursor:pointer;">📤 Share Screenshot</button>
+      <button type="button" onclick="STPHShare.copyLink()" style="min-height:42px;border-radius:11px;border:1.5px solid #38bdf8;background:rgba(56,189,248,0.14);color:#7dd3fc;font-weight:800;font-size:12.5px;cursor:pointer;">🔗 Copy Link</button>
+    </div>
+    <button type="button" onclick="toggleEndView(false, 'endScreen')" style="min-height:42px;border-radius:11px;border:1.5px solid #94a3b8;background:#1e293b;color:#f8fafc;font-weight:800;font-size:12.5px;cursor:pointer;width:100%;margin-top:8px;">👀 View Final Screen</button>
+    <button class="btn-primary" onclick="openSetupScreen()">Change Vehicle / Race Again</button>
+  </div>
+</div>
+
+<!-- Real-World Layman Impact Dialog (Triggered on Convert or Green-Wave) -->
+<div id="actionImpactModal" class="impact-modal">
+  <div class="impact-card">
+    <div class="impact-tag" id="impactTag">REAL-WORLD TRANSIT IMPACT</div>
+    <h3 style="margin:0;font-size:18px;line-height:1.25;" id="impactTitle">What Just Happened?</h3>
+    <div class="impact-box" id="impactExplain"></div>
+    <div class="impact-stat" id="impactTakeaway"></div>
+    <button onclick="closeImpactModal()" style="width:100%;margin-top:14px;padding:13px;border:none;border-radius:12px;background:#10b981;color:#064e3b;font-weight:900;font-size:14px;cursor:pointer;">▶ Got It! Continue Race</button>
+  </div>
+</div>
+
+<!-- Instructions Modal -->
+<div id="helpModal" style="display:none;position:fixed;inset:0;background:rgba(15,23,42,0.94);z-index:60;justify-content:center;align-items:center;padding:20px;">
+  <div style="max-width:380px;width:100%;background:#1e293b;border:1px solid #334155;border-radius:18px;padding:20px;text-align:left;color:#f8fafc;">
+    <h3 style="margin:0 0 8px;font-size:18px;">📘 Ghost Car Race — Rules</h3>
+    <div style="font-size:13px;color:#cbd5e1;line-height:1.5;">
+      • Choose your <b>PUV type</b> (Bus, Modern PUV, Jeepney, UV Express), <b>Electric or Combustion</b> powertrain, and enter how many <b>passengers</b> are onboard.<br>
+      • Both lanes drive <b>northbound (up the screen)</b> so you can compare how much road space 1 PUV uses versus the equivalent swarm of private cars.<br>
+      • Tap <b>Convert Drivers</b> or <b>Transit Green-Wave</b> to see how real-world transit policies unclog streets and save travel time!
+    </div>
+    <button onclick="closeHelp()" style="width:100%;margin-top:14px;padding:12px;border:none;border-radius:12px;background:#10b981;color:#064e3b;font-weight:800;font-size:14px;cursor:pointer;">▶ Resume Game</button>
+  </div>
+</div>
+
+<script>
+// Top-down / Northbound (facing UP) vector SVG generator for each PUV & Ghost Car
+function getNorthboundSvg(vKey, fuel = "combustion", w = 36, h = 58) {
+  const isEv = fuel === "electric";
+  const stripe = isEv ? "#10b981" : "#f59e0b";
+  if (vKey === "bus") {
+    return `<svg width="${w}" height="${h}" viewBox="0 0 40 68" xmlns="http://www.w3.org/2000/svg">
+      <!-- Headlight beams pointing North -->
+      <polygon points="8,4 3,0 13,0" fill="#fef08a" opacity="0.7"/>
+      <polygon points="32,4 27,0 37,0" fill="#fef08a" opacity="0.7"/>
+      <!-- Bus body -->
+      <rect x="5" y="4" width="30" height="60" rx="6" fill="#f8fafc" stroke="#0f172a" stroke-width="2"/>
+      <!-- Front windshield (top = North) -->
+      <path d="M8 9 Q20 6 32 9 L30 16 H10 Z" fill="#0284c7"/>
+      <!-- Roof AC & EV/ICE stripe -->
+      <rect x="11" y="21" width="18" height="12" rx="3" fill="#cbd5e1" stroke="#64748b" stroke-width="1"/>
+      <rect x="11" y="38" width="18" height="14" rx="3" fill="${stripe}"/>
+      <!-- Rear window -->
+      <rect x="10" y="57" width="20" height="4" rx="1.5" fill="#334155"/>
+    </svg>`;
+  }
+  if (vKey === "mpuj") {
+    return `<svg width="${w}" height="${h}" viewBox="0 0 40 64" xmlns="http://www.w3.org/2000/svg">
+      <polygon points="9,4 4,0 14,0" fill="#fef08a" opacity="0.7"/>
+      <polygon points="31,4 26,0 36,0" fill="#fef08a" opacity="0.7"/>
+      <rect x="6" y="4" width="28" height="56" rx="6" fill="#e0f2fe" stroke="#0f172a" stroke-width="2"/>
+      <path d="M9 9 Q20 6 31 9 L29 16 H11 Z" fill="#0369a1"/>
+      <rect x="12" y="21" width="16" height="24" rx="3" fill="${stripe}"/>
+      <rect x="11" y="52" width="18" height="4" rx="1.5" fill="#334155"/>
+    </svg>`;
+  }
+  if (vKey === "jeepney") {
+    return `<svg width="${w}" height="${h}" viewBox="0 0 40 62" xmlns="http://www.w3.org/2000/svg">
+      <polygon points="10,4 5,0 15,0" fill="#fef08a" opacity="0.7"/>
+      <polygon points="30,4 25,0 35,0" fill="#fef08a" opacity="0.7"/>
+      <!-- Iconic elongated hood at top (North) -->
+      <rect x="9" y="4" width="22" height="14" rx="4" fill="#facc15" stroke="#0f172a" stroke-width="1.8"/>
+      <rect x="18" y="6" width="4" height="8" rx="1" fill="#dc2626"/>
+      <!-- Passenger cabin -->
+      <rect x="6" y="16" width="28" height="42" rx="4" fill="#1d4ed8" stroke="#0f172a" stroke-width="2"/>
+      <rect x="10" y="21" width="20" height="31" rx="2" fill="${stripe}"/>
+      <!-- Open rear entrance -->
+      <rect x="13" y="54" width="14" height="4" rx="1" fill="#0f172a"/>
+    </svg>`;
+  }
+  // UV Express (Northbound van)
+  return `<svg width="${w}" height="${h}" viewBox="0 0 40 60" xmlns="http://www.w3.org/2000/svg">
+    <polygon points="9,4 4,0 14,0" fill="#fef08a" opacity="0.7"/>
+    <polygon points="31,4 26,0 36,0" fill="#fef08a" opacity="0.7"/>
+    <rect x="7" y="4" width="26" height="52" rx="7" fill="#f8fafc" stroke="#0f172a" stroke-width="2"/>
+    <path d="M10 10 Q20 7 30 10 L28 17 H12 Z" fill="#0284c7"/>
+    <rect x="12" y="22" width="16" height="22" rx="3" fill="${stripe}"/>
+    <rect x="12" y="49" width="16" height="4" rx="1.5" fill="#334155"/>
+  </svg>`;
+}
+
+function getNorthboundCarSvg(color = "#ef4444") {
+  return `<svg width="16" height="24" viewBox="0 0 20 30" xmlns="http://www.w3.org/2000/svg">
+    <rect x="3" y="2" width="14" height="26" rx="4" fill="${color}" stroke="#0f172a" stroke-width="1.5"/>
+    <path d="M5 7 Q10 5 15 7 L14 12 H6 Z" fill="#bae6fd"/>
+    <rect x="6" y="14" width="8" height="7" rx="1.5" fill="rgba(15,23,42,0.28)"/>
+    <rect x="6" y="23" width="8" height="3" rx="1" fill="#1e293b"/>
+  </svg>`;
+}
+
+const VEHICLES = {
+  bus:     { name: "Bus",        emoji: "🚌", defaultPax: 45, maxPax: 65, footprintCars: 2.5, svgSize: [38, 64] },
+  mpuj:    { name: "Modern PUV", emoji: "🚐", defaultPax: 26, maxPax: 35, footprintCars: 1.6, svgSize: [34, 56] },
+  jeepney: { name: "Jeepney",    emoji: "🚙", defaultPax: 18, maxPax: 24, footprintCars: 1.5, svgSize: [34, 54] },
+  uv:      { name: "UV Express", emoji: "🚐", defaultPax: 14, maxPax: 18, footprintCars: 1.3, svgSize: [32, 52] }
+};
+
+const STPHBest = {
+  get(key) {
+    try {
+      const v = parseFloat(localStorage.getItem('stph.best.' + key));
+      return Number.isFinite(v) ? v : 0;
+    } catch (e) { return 0; }
+  },
+  update(key, val) {
+    const num = Number(val) || 0;
+    const prev = this.get(key);
+    if (num > prev) {
+      try { localStorage.setItem('stph.best.' + key, String(num)); } catch (e) {}
+      return num;
+    }
+    return prev;
+  }
+};
+
+let selectedVehKey = "bus";
+let selectedFuel = "combustion"; // "combustion" | "electric"
+let onboardPax = 45;
+
+let busSpeed = 30, busDist = 0, carDist = 0, ghostCars = 35;
+let credits = 10, co2Avoided = 0, extCost = 0, personHoursLost = 0;
+let timeLeft = 150, gameLoop = null, priorityBoost = 0, useGps = false, gpsWatch = null;
+
+// Populate setup icons with northbound SVGs
+["bus", "mpuj", "jeepney", "uv"].forEach(k => {
+  const el = document.getElementById("optIcon-" + k);
+  if (el) el.innerHTML = getNorthboundSvg(k, "combustion", 22, 34);
+});
+
+function computeEquivalentCars(pax) {
+  return Math.max(1, Math.ceil(pax / 1.3));
+}
+
+function selectVehicle(vKey) {
+  selectedVehKey = VEHICLES[vKey] ? vKey : "bus";
+  const v = VEHICLES[selectedVehKey];
+  document.querySelectorAll('#vehGrid .opt-pill').forEach(btn => {
+    btn.classList.toggle('active', btn.dataset.veh === selectedVehKey);
+  });
+  onboardPax = v.defaultPax;
+  const inp = document.getElementById('paxInput');
+  inp.max = v.maxPax;
+  inp.value = onboardPax;
+  document.getElementById('capHint').textContent = `Max capacity: ${v.maxPax} pax`;
+  updateSetupPreview();
+}
+
+function selectFuel(fType) {
+  selectedFuel = fType === "electric" ? "electric" : "combustion";
+  document.getElementById('fuelIceBtn').className =
+    `fuel-pill${selectedFuel === 'combustion' ? ' active-ice' : ''}`;
+  document.getElementById('fuelEvBtn').className =
+    `fuel-pill${selectedFuel === 'electric' ? ' active-ev' : ''}`;
+  updateSetupPreview();
+}
+
+function stepSetupPax(delta) {
+  const v = VEHICLES[selectedVehKey];
+  onboardPax = Math.max(1, Math.min(v.maxPax, onboardPax + delta));
+  document.getElementById('paxInput').value = onboardPax;
+  updateSetupPreview();
+}
+
+function onPaxInputChange(raw) {
+  const v = VEHICLES[selectedVehKey];
+  const parsed = parseInt(raw, 10);
+  if (Number.isFinite(parsed)) {
+    onboardPax = Math.max(1, Math.min(v.maxPax, parsed));
+  }
+  updateSetupPreview();
+}
+
+function updateSetupPreview() {
+  const v = VEHICLES[selectedVehKey];
+  const eqCars = computeEquivalentCars(onboardPax);
+  const spaceRatio = Math.max(1, Math.round(eqCars / v.footprintCars));
+  const fuelLabel = selectedFuel === "electric" ? "⚡ Electric" : "⛽ Combustion";
+  const evBonusNote = selectedFuel === "electric"
+    ? " Zero tailpipe exhaust gives <b>+35% Game carbon point bonus</b>!"
+    : " Consolidating riders into 1 engine cuts per-person emissions & smog.";
+
+  document.getElementById('setupPreview').innerHTML =
+    `👥 <b>${onboardPax} ${onboardPax === 1 ? 'person' : 'people'}</b> onboard 1 ${fuelLabel} <b>${v.name}</b> replaces <b>${eqCars} Ghost Cars</b> (~1.3 pax/car) and saves <b>~${spaceRatio}×</b> road space!${evBonusNote}`;
+}
+
+function adjustPax(delta) {
+  const v = VEHICLES[selectedVehKey];
+  onboardPax = Math.max(1, Math.min(v.maxPax, onboardPax + delta));
+  ghostCars = computeEquivalentCars(onboardPax);
+  syncVehicleHud();
+  updateCarVisuals();
+  document.getElementById('ticker').innerHTML =
+    `👥 <b>${onboardPax} onboard</b> ${v.name} = <b>${ghostCars} Ghost Cars</b> needed for the same riders!`;
+}
+
+function syncVehicleHud() {
+  const v = VEHICLES[selectedVehKey];
+  const fuelTag = selectedFuel === "electric" ? "⚡ EV" : "⛽ ICE";
+  document.getElementById('headerPill').textContent = `🏁 1 ${v.name.toUpperCase()} VS. ${ghostCars} CARS`;
+  document.getElementById('sbVehTitle').textContent = `${v.emoji} ${v.name.toUpperCase()} (${onboardPax} PAX)`;
+  document.getElementById('livePaxVal').textContent = onboardPax;
+  document.getElementById('laneBusHeader').innerHTML =
+    `${v.name.toUpperCase()} LANE<br><small>1 ${fuelTag} = ${onboardPax} People</small><br><span class="north-tag">▲ NORTHBOUND</span>`;
+
+  const [svgW, svgH] = v.svgSize;
+  document.getElementById('laneVehIcon').innerHTML = getNorthboundSvg(selectedVehKey, selectedFuel, svgW, svgH);
+
+  const pBadge = document.getElementById('powerBadge');
+  pBadge.textContent = selectedFuel === "electric" ? "⚡ Electric (0 Tailpipe)" : "⛽ Combustion";
+  pBadge.style.background = selectedFuel === "electric" ? "#047857" : "#92400e";
+}
+
+window.onParasolTelemetry = function(data) {
+  if (data && typeof data.speed_kph === 'number') {
+    document.getElementById('speedSlider').style.display = 'none';
+    setSpeed(data.speed_kph);
+  }
+  if (data && typeof data.passengers === 'number' && data.passengers > 0) {
+    onboardPax = Math.min(VEHICLES[selectedVehKey].maxPax, Math.round(data.passengers));
+    ghostCars = computeEquivalentCars(onboardPax);
+    syncVehicleHud();
+    updateCarVisuals();
+  }
+};
+
+window.onParasolGpsState = function(active, reason) {
+  useGps = !!active;
+  const btn = document.getElementById('gpsBtn');
+  if (useGps) {
+    btn.textContent = 'Use Slider';
+    document.getElementById('speedSlider').style.display = 'none';
+  } else {
+    btn.textContent = 'Live GPS';
+    document.getElementById('speedSlider').style.display = 'block';
+    if (reason && reason !== 'stopped') {
+      document.getElementById('ticker').textContent = 'GPS unavailable — using speed slider.';
+    }
+  }
+};
+function toggleGps() {
+  useGps = !useGps;
+  if (useGps && window.ParasolLocation && typeof window.ParasolLocation.startGps === 'function') {
+    window.ParasolLocation.startGps();
+  } else {
+    if (window.ParasolLocation && typeof window.ParasolLocation.stopGps === 'function') {
+      window.ParasolLocation.stopGps();
+    }
+    window.onParasolGpsState(false, 'stopped');
+    if (useGps) document.getElementById('ticker').textContent = 'GPS unavailable — using speed slider.';
+  }
+}
+
+function setSpeed(val) {
+  busSpeed = Math.max(0, Math.min(70, Number(val)));
+  document.getElementById('speedTxt').textContent = busSpeed + ' km/h';
+  const dur = busSpeed > 0 ? Math.max(0.25, (35 / busSpeed) * 1.1).toFixed(2) + 's' : '0s';
+  const bStrip = document.getElementById('busRoadStrip');
+  const cStrip = document.getElementById('carRoadStrip');
+  if (bStrip) bStrip.style.animationPlayState = busSpeed > 0 ? 'running' : 'paused';
+  if (cStrip) cStrip.style.animationPlayState = busSpeed > 0 ? 'running' : 'paused';
+  if (busSpeed > 0 && bStrip) bStrip.style.animationDuration = dur;
+}
+
+function openSetupScreen() {
+  clearInterval(gameLoop);
+  document.getElementById('endScreen').classList.add('hidden');
+  hideReopenPill();
+  document.getElementById('startScreen').classList.remove('hidden');
+  updateSetupPreview();
+}
+
+function startGame() {
+  const v = VEHICLES[selectedVehKey];
+  const rawInput = parseInt(document.getElementById('paxInput').value, 10);
+  onboardPax = Number.isFinite(rawInput) ? Math.max(1, Math.min(v.maxPax, rawInput)) : v.defaultPax;
+
+  busSpeed = 30;
+  busDist = 0;
+  carDist = 0;
+  ghostCars = computeEquivalentCars(onboardPax);
+  credits = 10;
+  co2Avoided = 0;
+  extCost = 0;
+  personHoursLost = 0;
+  timeLeft = 150;
+  priorityBoost = 0;
+
+  document.getElementById('speedSlider').value = 30;
+  document.getElementById('timer').textContent = '02:30';
+  document.getElementById('startScreen').classList.add('hidden');
+  document.getElementById('endScreen').classList.add('hidden');
+  hideReopenPill();
+
+  syncVehicleHud();
+  updateCarVisuals();
+
+  const spaceRatio = Math.max(1, Math.round(ghostCars / v.footprintCars));
+  document.getElementById('ticker').innerHTML =
+    `👥 <b>${onboardPax} riders</b> on 1 ${selectedFuel === 'electric' ? '⚡ Electric' : '⛽ Combustion'} <b>${v.name}</b> saves ~<b>${spaceRatio}×</b> road space vs. ${ghostCars} cars!`;
+
+  clearInterval(gameLoop);
+  gameLoop = setInterval(tick, 1000);
+}
+
+function tick() {
+  if (window.gamePaused) return;
+  timeLeft--;
+  const m = String(Math.floor(timeLeft / 60)).padStart(2, '0');
+  const s = String(Math.max(0, timeLeft % 60)).padStart(2, '0');
+  document.getElementById('timer').textContent = `${m}:${s}`;
+
+  const v = VEHICLES[selectedVehKey];
+  const effectiveBusSpeed = busSpeed + (priorityBoost > 0 ? 12 : 0);
+  if (priorityBoost > 0) priorityBoost--;
+
+  // Ghost cars suffer congestion drag proportional to car swarm size
+  const congestionFactor = Math.max(0.35, 1 - (ghostCars / 55));
+  const carSpeed = Math.max(4, effectiveBusSpeed * congestionFactor);
+
+  busDist += effectiveBusSpeed / 3600;
+  carDist += carSpeed / 3600;
+
+  // Carbon & Externality calculations per second based on actual passenger count & powertrain
+  const evMult = selectedFuel === "electric" ? 1.35 : 1.0;
+  const carEmissionKg = ghostCars * 0.165;
+  const puvTailpipeKg = selectedFuel === "electric" ? 0 : (0.045 * (v.footprintCars / 2.5));
+  const netAvoidedPerKm = Math.max(0.05, carEmissionKg - puvTailpipeKg);
+
+  const savedStep = (effectiveBusSpeed / 3600) * netAvoidedPerKm;
+  co2Avoided += Math.max(0.001, savedStep);
+  credits += Math.max(0.05, savedStep * 18 * evMult);
+
+  // Hidden externalities generated by ghost cars (fuel burn, smog health, lost time)
+  extCost += Math.round(ghostCars * 0.65);
+  personHoursLost += (onboardPax * 0.35) / 3600;
+
+  // Update UI
+  document.getElementById('busCo2').textContent = co2Avoided.toFixed(2) + ' kg CO₂ avoided';
+  document.getElementById('busDist').textContent = busDist.toFixed(2) + ' km covered';
+  document.getElementById('carExt').textContent = '₱' + extCost.toLocaleString() + ' externality tab';
+  document.getElementById('carDelay').textContent = personHoursLost.toFixed(2) + ' person-hrs lost';
+
+  const curCred = Math.floor(credits);
+  document.getElementById('creditsBadge').textContent = curCred + ' 🪙 Credits';
+  const bestR = STPHBest.update('ghost_car_race', curCred);
+  const bEl = document.getElementById('bestRaceVal');
+  if (bEl) bEl.textContent = bestR + ' 🪙';
+
+  // Position northbound racers up the screen (bottom 10% -> 72%)
+  const busPct = 10 + ((busDist % 1.5) / 1.5) * 62;
+  const carPct = 10 + ((carDist % 1.5) / 1.5) * 62;
+  document.getElementById('busRacer').style.bottom = busPct + '%';
+  document.getElementById('carRacer').style.bottom = carPct + '%';
+
+  document.getElementById('puShift').disabled = credits < 8 || onboardPax >= v.maxPax;
+  document.getElementById('puSignal').disabled = credits < 6 || priorityBoost > 0;
+
+  if (timeLeft <= 0) finishGame();
+}
+
+function showImpactDialog(tag, title, explainHtml, takeawayHtml) {
+  window.gamePaused = true;
+  document.getElementById('impactTag').textContent = tag;
+  document.getElementById('impactTitle').textContent = title;
+  document.getElementById('impactExplain').innerHTML = explainHtml;
+  document.getElementById('impactTakeaway').innerHTML = takeawayHtml;
+  document.getElementById('actionImpactModal').style.display = 'flex';
+}
+
+function closeImpactModal() {
+  document.getElementById('actionImpactModal').style.display = 'none';
+  window.gamePaused = false;
+}
+
+function modeShift() {
+  const v = VEHICLES[selectedVehKey];
+  if (credits < 8 || onboardPax >= v.maxPax) return;
+  credits -= 8;
+  const addedPax = Math.min(5, v.maxPax - onboardPax);
+  onboardPax += addedPax;
+  ghostCars = computeEquivalentCars(onboardPax);
+  syncVehicleHud();
+  updateCarVisuals();
+
+  const curCred = Math.floor(credits);
+  document.getElementById('creditsBadge').textContent = curCred + ' 🪙 Credits';
+  document.getElementById('puShift').disabled = credits < 8 || onboardPax >= v.maxPax;
+  document.getElementById('puSignal').disabled = credits < 6 || priorityBoost > 0;
+
+  document.getElementById('ticker').innerHTML =
+    `🎉 <b>Mode Shift!</b> +${addedPax} drivers boarded your ${v.name} (now <b>${onboardPax} pax</b>) — road congestion dropped!`;
+
+  showImpactDialog(
+    "REAL-WORLD IMPACT • MODE SHIFT",
+    `🚌 +${addedPax} Car Drivers Switched to Transit!`,
+    `In real life, when <b>${addedPax} solo drivers</b> leave their cars at home and ride a ${v.name} instead, <b>~4 private cars disappear</b> from the highway.<br><br>That immediately frees up roughly <b>25–30 meters of bumper-to-bumper road space</b>—meaning less gridlock, lower fuel expenses for families, and cleaner air for everyone along the street.`,
+    `💡 <b>Why this matters on EDSA &amp; city roads:</b> One full ${v.name} (${onboardPax} riders) now replaces <b>${ghostCars} separate cars</b>, earning you Game carbon points faster for the rest of this trip!`
+  );
+}
+
+function busPriority() {
+  if (credits < 6) return;
+  credits -= 6;
+  priorityBoost = 15;
+
+  const curCred = Math.floor(credits);
+  document.getElementById('creditsBadge').textContent = curCred + ' 🪙 Credits';
+  document.getElementById('puShift').disabled = credits < 8 || onboardPax >= VEHICLES[selectedVehKey].maxPax;
+  document.getElementById('puSignal').disabled = credits < 6 || priorityBoost > 0;
+
+  document.getElementById('ticker').innerHTML =
+    `🚦 <b>Transit Priority Active!</b> Dedicated green-wave speeds all <b>${onboardPax} riders</b> for 15s.`;
+
+  showImpactDialog(
+    "REAL-WORLD IMPACT • TRANSIT PRIORITY",
+    "🚦 Green-Wave & Busway Priority Activated!",
+    `In everyday traffic, a single private car carrying <b>1 person</b> often blocks a ${VEHICLES[selectedVehKey].name} carrying <b>${onboardPax} commuters</b> at intersections and merges.<br><br>In real-world cities, <b>Transit Signal Priority (Green-Wave)</b> and protected busways detect approaching public transport and hold green lights longer—moving <b>dozens of people at once</b> instead of making 45 riders wait for 1 car.`,
+    `⏱️ <b>Result on the road:</b> Your ${VEHICLES[selectedVehKey].name} gets a <b>+12 km/h speed boost for 15 seconds</b>, cutting commuter travel time and avoiding extra stop-and-go emissions.`
+  );
+}
+
+function updateCarVisuals() {
+  document.getElementById('carCountLabel').textContent = ghostCars;
+  document.getElementById('carSub').textContent = ghostCars;
+  document.getElementById('carPaxSub').textContent = onboardPax;
+
+  const palette = ["#ef4444", "#38bdf8", "#facc15", "#f97316", "#a855f7"];
+  const displayCount = Math.min(15, ghostCars);
+  const rows = [];
+  for (let i = 0; i < displayCount; i += 5) {
+    const chunk = [];
+    for (let j = i; j < Math.min(displayCount, i + 5); j++) {
+      chunk.push(getNorthboundCarSvg(palette[j % palette.length]));
+    }
+    rows.push(`<div class="car-swarm-row">${chunk.join('')}</div>`);
+  }
+  document.getElementById('carIcons').innerHTML = rows.join('') || getNorthboundCarSvg();
+  document.getElementById('smogTag').textContent =
+    ghostCars >= 20 ? '💨 Heavy Smog & Gridlock' : ghostCars >= 10 ? '🌫️ Moderate Car Traffic' : '🌤️ Compact Fleet';
+}
+
+document.getElementById('bestRaceVal').textContent = STPHBest.get('ghost_car_race') + ' 🪙';
+updateSetupPreview();
+
+window.getShareSummary = function() {
+  const v = VEHICLES[selectedVehKey];
+  const fuelText = selectedFuel === "electric" ? "Electric" : "Combustion";
+  return `🏁 Ghost Car Race (STPH Parasol): 1 ${fuelText} ${v.name} carrying ${onboardPax} commuters replaced ${ghostCars} Ghost Cars & avoided ${co2Avoided.toFixed(2)} kg CO₂e! #SafeTravelPH #BiyaheGames`;
+};
+
+
+function toggleEndView(show, modalId) {
+  const modal = document.getElementById(modalId);
+  let pill = document.getElementById('reopenScorePill');
+  if (!pill) {
+    pill = document.createElement('button');
+    pill.id = 'reopenScorePill';
+    pill.type = 'button';
+    pill.textContent = '📊 Score Card';
+    pill.style.cssText = 'position:fixed;left:50%;bottom:16px;transform:translateX(-50%);z-index:55;background:#0B3B96;color:#fff;border:1.5px solid #F8D01E;border-radius:999px;padding:9px 16px;font:800 12px system-ui,sans-serif;box-shadow:0 6px 20px rgba(0,0,0,0.5);cursor:pointer;white-space:nowrap;';
+    document.body.appendChild(pill);
+  }
+  pill.onclick = () => toggleEndView(true, modalId);
+  if (modal) modal.classList.toggle('hidden', !show);
+  pill.style.display = show ? 'none' : 'block';
+}
+function hideReopenPill() {
+  const pill = document.getElementById('reopenScorePill');
+  if (pill) pill.style.display = 'none';
+}
+
+function finishGame() {
+  clearInterval(gameLoop);
+  const v = VEHICLES[selectedVehKey];
+  const fuelText = selectedFuel === "electric" ? "⚡ Electric" : "⛽ Combustion";
+  const perPaxKg = (co2Avoided / Math.max(1, onboardPax)).toFixed(3);
+  document.getElementById('endScreen').classList.remove('hidden');
+  document.getElementById('finalReport').innerHTML = `
+    • Vehicle &amp; Powertrain: <b>${v.emoji} ${fuelText} ${v.name}</b><br>
+    • Onboard Riders Carried: <b>👥 ${onboardPax} people</b> (replaced <b>${ghostCars} Ghost Cars</b>)<br>
+    • Total CO₂ Avoided: <b>${co2Avoided.toFixed(2)} kg CO₂e</b> (<b>${perPaxKg} kg</b> per rider)<br>
+    • Unpaid Externality Bill of Cars: <b>₱${extCost.toLocaleString()}</b><br>
+    • Game carbon points Banked: <b>${Math.floor(credits)} Credits</b> (All-Time Best: <b>${STPHBest.update('ghost_car_race', Math.floor(credits))} 🪙</b>)
+  `;
+}
+
+window.gamePaused = false;
+function openHelp() {
+  window.gamePaused = true;
+  document.getElementById('helpModal').style.display = 'flex';
+}
+function closeHelp() {
+  window.gamePaused = false;
+  document.getElementById('helpModal').style.display = 'none';
+}
+
+const STPHShare = {
+  url: "https://safetravelph.org/virtual-games",
+  toast(msg) {
+    let el = document.getElementById("stphShareToast");
+    if (!el) {
+      el = document.createElement("div");
+      el.id = "stphShareToast";
+      el.style.cssText = "position:fixed;left:50%;bottom:22px;transform:translateX(-50%);background:#0B3B96;color:#fff;border:1.5px solid #F8D01E;padding:9px 16px;border-radius:999px;font:700 12px system-ui,sans-serif;z-index:9999;box-shadow:0 8px 24px rgba(0,0,0,0.45);transition:opacity 0.2s;";
+      document.body.appendChild(el);
+    }
+    el.textContent = msg;
+    el.style.opacity = "1";
+    clearTimeout(el._t);
+    el._t = setTimeout(() => { el.style.opacity = "0"; }, 2200);
+  },
+  shareScreenshot(customText) {
+    const text = customText || (typeof window.getShareSummary === "function" ? window.getShareSummary() : "Check out my SafeTravelPH Biyahe Games score! #SafeTravelPH #BiyaheGames");
+    if (window.ParasolShare && typeof window.ParasolShare.shareResultWithScreenshot === "function") {
+      window.ParasolShare.shareResultWithScreenshot(text, this.url);
+    } else if (navigator.share) {
+      navigator.share({ title: "SafeTravelPH Biyahe Games", text: text, url: this.url }).catch(() => {});
+    } else {
+      this.copyLink(text);
+      this.toast("Browser mode: Score & link copied!");
+    }
+  },
+  copyLink(customText) {
+    const text = customText || (typeof window.getShareSummary === "function" ? window.getShareSummary() : "Play SafeTravelPH Biyahe Games!");
+    const payload = `${text}\n${this.url}`;
+    if (window.ParasolShare && typeof window.ParasolShare.copyLink === "function") {
+      window.ParasolShare.copyLink(this.url, text);
+      this.toast("🔗 Link & score copied!");
+      return;
+    }
+    const done = (ok) => this.toast(ok ? "🔗 Link & score copied!" : "Copy failed — screenshot this screen!");
+    if (navigator.clipboard && window.isSecureContext) {
+      navigator.clipboard.writeText(payload).then(() => done(true), () => this._legacyCopy(payload, done));
+    } else {
+      this._legacyCopy(payload, done);
+    }
+  },
+  _legacyCopy(text, done) {
+    try {
+      const ta = document.createElement("textarea");
+      ta.value = text;
+      ta.style.position = "fixed";
+      ta.style.opacity = "0";
+      document.body.appendChild(ta);
+      ta.select();
+      const ok = document.execCommand("copy");
+      ta.remove();
+      done(ok);
+    } catch (e) { done(false); }
+  }
+};
+</script>
+</body>
+</html>

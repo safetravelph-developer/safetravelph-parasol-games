@@ -1,0 +1,583 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>Smog Eaters: Live Commute — STPH Parasol</title>
+<style>
+  * { box-sizing: border-box; user-select: none; -webkit-tap-highlight-color: transparent; }
+  html, body {
+    margin: 0; padding: 0; height: 100%; overflow: hidden;
+  }
+  body {
+    font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+    background: #0b1120; color: #f8fafc;
+    display: flex; justify-content: center; align-items: stretch;
+    height: 100vh; height: 100dvh;
+  }
+  #app {
+    width: 100%; max-width: 420px; height: 100%; max-height: 760px; margin: auto;
+    background: #111827; border: 1px solid #1e293b; border-radius: 18px;
+    display: flex; flex-direction: column; padding: 10px 12px calc(12px + env(safe-area-inset-bottom, 0px));
+    position: relative; overflow: hidden;
+  }
+  header {
+    display: flex; justify-content: space-between; align-items: center; padding-bottom: 6px; flex-shrink: 0;
+  }
+  .pill {
+    background: rgba(16,185,129,0.15); color: #34d399; padding: 4px 10px;
+    border-radius: 999px; font-size: 11px; font-weight: 800;
+  }
+  .hud {
+    display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; margin-bottom: 6px; flex-shrink: 0;
+  }
+  .hud-box {
+    background: #1e293b; border-radius: 10px; padding: 5px 6px; text-align: center;
+  }
+  .hud-box small { display: block; font-size: 9.5px; color: #94a3b8; text-transform: uppercase; font-weight: 700; }
+  .hud-box b { font-size: 14px; color: #f8fafc; font-variant-numeric: tabular-nums; }
+  .telemetry {
+    background: #0f172a; border: 1px solid #1e293b; border-radius: 10px;
+    padding: 5px 9px; font-size: 11px; color: #94a3b8;
+    display: flex; justify-content: space-between; align-items: center; margin-bottom: 6px; flex-shrink: 0;
+  }
+  .speed-toggle {
+    background: #1e293b; color: #38bdf8; border: 1px solid #334155;
+    border-radius: 6px; padding: 3px 8px; font-size: 10.5px; font-weight: 700; cursor: pointer;
+  }
+  #arena {
+    flex: 1 1 auto; position: relative; border-radius: 16px; overflow: hidden;
+    background: linear-gradient(180deg, #1e3a5f 0%, #334155 68%, #1f2937 68%, #111827 100%);
+    border: 1px solid #334155; min-height: 200px;
+  }
+  .skyline {
+    position: absolute; bottom: 32%; left: 0; right: 0; font-size: 28px;
+    opacity: 0.45; letter-spacing: 6px; text-align: center; pointer-events: none;
+  }
+  .road-line {
+    position: absolute; bottom: 15%; left: 0; right: 0; height: 4px;
+    background: repeating-linear-gradient(90deg, #fbbf24 0 24px, transparent 24px 48px);
+    animation: roadMove 1s linear infinite;
+  }
+  @keyframes roadMove { from { background-position-x: 0; } to { background-position-x: -48px; } }
+  .bus {
+    position: absolute; bottom: 18%; left: 18px; font-size: 40px;
+    filter: drop-shadow(0 4px 8px rgba(0,0,0,0.5));
+    transition: transform 0.2s;
+  }
+  .cloud {
+    position: absolute; padding: 7px 11px; border-radius: 999px;
+    font-size: 11.5px; font-weight: 800; cursor: pointer;
+    box-shadow: 0 6px 16px rgba(0,0,0,0.5);
+    display: flex; align-items: center; gap: 6px;
+    animation: bob 1.4s ease-in-out infinite alternate;
+    transition: background-color 0.14s, color 0.14s, border-color 0.14s, transform 0.08s;
+    white-space: nowrap;
+  }
+  .cloud:active { transform: scale(0.92); }
+  .tap-badge {
+    font-size: 10px; font-weight: 900; padding: 1px 6px; border-radius: 999px;
+    background: rgba(0,0,0,0.28);
+  }
+  /* 4 Shades of Grey (1 to 4 taps) */
+  .shade-1 {
+    background: #cbd5e1; border: 2px solid #f8fafc; color: #0f172a;
+  }
+  .shade-1 .tap-badge { background: rgba(15,23,42,0.16); color: #0f172a; }
+  .shade-2 {
+    background: #64748b; border: 2px solid #cbd5e1; color: #f8fafc;
+  }
+  .shade-3 {
+    background: #334155; border: 2px solid #94a3b8; color: #f8fafc;
+  }
+  .shade-4 {
+    background: #090d16; border: 2px solid #64748b; color: #f8fafc;
+  }
+
+  @keyframes bob { from { transform: translateY(-3px); } to { transform: translateY(3px); } }
+  .pop-text {
+    position: absolute; font-size: 11.5px; font-weight: 800; color: #34d399;
+    pointer-events: none; animation: floatUp 1s ease-out forwards;
+    text-shadow: 0 2px 4px rgba(0,0,0,0.9);
+  }
+  @keyframes floatUp {
+    0% { opacity: 1; transform: translateY(0); }
+    100% { opacity: 0; transform: translateY(-36px); }
+  }
+  .idle-banner {
+    position: absolute; inset: 12px; background: rgba(15,23,42,0.92);
+    border: 2px solid #f59e0b; border-radius: 14px;
+    display: flex; flex-direction: column; justify-content: center; align-items: center;
+    text-align: center; padding: 16px; z-index: 15;
+  }
+  .tap-eco {
+    background: #10b981; color: #064e3b; border: none; border-radius: 999px;
+    width: 106px; height: 106px; font-size: 14px; font-weight: 900; cursor: pointer;
+    margin-top: 10px; box-shadow: 0 0 0 8px rgba(16,185,129,0.2);
+  }
+  .tap-eco:active { transform: scale(0.92); }
+  .screen {
+    position: absolute; inset: 0; background: #111827; padding: 18px 18px 20px;
+    display: flex; flex-direction: column; justify-content: center; text-align: center; z-index: 30;
+    overflow-y: auto;
+  }
+  .hidden { display: none !important; }
+  .btn {
+    background: #10b981; color: #064e3b; border: none; padding: 13px;
+    border-radius: 12px; font-weight: 900; font-size: 14.5px; cursor: pointer; margin-top: 10px; width: 100%;
+  }
+  .shade-guide {
+    background: #1e293b; border: 1px solid #334155; padding: 10px 12px;
+    border-radius: 12px; font-size: 12px; text-align: left; color: #cbd5e1; margin-top: 8px;
+  }
+  .shade-row {
+    display: flex; align-items: center; justify-content: space-between;
+    padding: 4px 0; border-bottom: 1px solid rgba(255,255,255,0.06);
+  }
+  .shade-row:last-child { border-bottom: none; }
+  .swatch-pill {
+    display: inline-block; padding: 2px 9px; border-radius: 999px;
+    font-size: 11px; font-weight: 800;
+  }
+  .offset-grid { display: grid; grid-template-columns: 1fr; gap: 7px; margin-top: 8px; text-align: left; }
+  .offset-btn {
+    background: #1e293b; border: 1px solid #334155; color: #f8fafc;
+    padding: 10px 12px; border-radius: 12px; cursor: pointer; font-size: 12.5px;
+  }
+  .offset-btn:hover { border-color: #10b981; }
+</style>
+<script src="lifecycle.js"></script><link rel="stylesheet" href="mobile.css"></head>
+<body>
+<div id="app">
+  <header>
+    <div class="pill">🌿 SMOG EATERS • LIVE COMMUTE</div>
+    <div style="display:flex;align-items:center;gap:6px;">
+      <button onclick="openHelp()" style="background:#1e293b;color:#f8fafc;border:1px solid #334155;border-radius:8px;padding:3px 8px;font-size:11px;font-weight:800;cursor:pointer;" title="Instructions">❓</button>
+      <div style="font-weight:800;color:#fbbf24;font-size:14px;" id="timer">02:00</div>
+    </div>
+  </header>
+
+  <div class="hud">
+    <div class="hud-box"><small>Clouds Cleared</small><b id="cleared">0</b></div>
+    <div class="hud-box"><small>Game carbon points</small><b id="tokens" style="color:#34d399;">0 🪙</b></div>
+    <div class="hud-box"><small>Externality Saved</small><b id="savedCost" style="color:#38bdf8;">₱0</b></div>
+  </div>
+
+  <div class="telemetry">
+    <span><b id="srcTag" style="color:#38bdf8;">Sim</b> · <b id="speedTxt" style="color:#34d399;">34 km/h</b> · Best: <b id="bestSavedTxt" style="color:#fbbf24;">₱0</b></span>
+    <div style="display:flex;gap:4px;">
+      <button class="speed-toggle" id="gpsBtn" onclick="toggleGps()">Live GPS</button>
+      <button class="speed-toggle" id="simStopBtn" onclick="toggleTraffic()">Stop</button>
+    </div>
+  </div>
+
+  <div id="arena">
+    <div class="skyline">🏙️🏢🌳🏥🏫</div>
+    <div class="road-line" id="roadLine"></div>
+    <div class="bus" id="bus">🚌</div>
+
+    <div class="idle-banner hidden" id="idleBanner">
+      <div style="font-size:28px;">🚦🛑</div>
+      <h3 style="margin:6px 0;">Bus Stopped in Traffic!</h3>
+      <p style="font-size:12px;color:#cbd5e1;margin:0;">Tap rapidly to activate Eco-Idle & prevent tailpipe emissions!</p>
+      <button class="tap-eco" onclick="tapEcoIdle()">TAP ECO<br><span id="idleCount">0/8</span></button>
+    </div>
+  </div>
+
+  <!-- Start Screen -->
+  <div class="screen" id="startScreen">
+    <div style="font-size:42px;line-height:1;">🌫️🌱🚌</div>
+    <h1 style="margin:8px 0 4px;font-size:22px;">Smog Eaters</h1>
+    <p style="color:#94a3b8;font-size:13px;line-height:1.42;margin:0;">
+      Tap floating <b>Externality Clouds</b> before they reach the city skyline! Darker clouds are denser pollution and require more taps to clear:
+    </p>
+    <div class="shade-guide">
+      <div style="font-weight:800;color:#f8fafc;margin-bottom:4px;">☁️ 4 Shades of Grey = 1 to 4 Taps:</div>
+      <div class="shade-row">
+        <span class="swatch-pill shade-1">☁️ Light Mist Grey</span>
+        <b>1 Tap</b>
+      </div>
+      <div class="shade-row">
+        <span class="swatch-pill shade-2">☁️ Medium Haze Grey</span>
+        <b>2 Taps</b>
+      </div>
+      <div class="shade-row">
+        <span class="swatch-pill shade-3">☁️ Dark Charcoal Smog</span>
+        <b>3 Taps</b>
+      </div>
+      <div class="shade-row">
+        <span class="swatch-pill shade-4">☁️ Black Diesel Soot</span>
+        <b>4 Taps</b>
+      </div>
+    </div>
+    <div style="font-size:11.5px;color:#a7f3d0;margin-top:8px;">
+      Every <b>5 clouds</b> cleared mints <b>1 Game carbon point</b>. Darker clouds save up to <b>3× more</b> social cost!
+    </div>
+    <button class="btn" onclick="startGame()">▶ Start Ride (2 Mins)</button>
+  </div>
+
+  <!-- End / Offset Allocation Screen -->
+  <div class="screen hidden" id="endScreen">
+    <div style="font-size:40px;">🪙🌏</div>
+    <h2 style="margin:6px 0;">Ride Complete!</h2>
+    <p style="color:#94a3b8;font-size:12.5px;margin:0 0 4px;" id="finalStats"></p>
+    <p style="font-size:12.5px;font-weight:700;color:#34d399;margin:6px 0 2px;">Invest your Game carbon points in a local project:</p>
+    <div class="offset-grid">
+      <button class="offset-btn" onclick="invest('Mangrove Reforestation in Bulacan (locks 3x more carbon than land forests)')">
+        🌱 <b>Bulacan Mangrove Restoration</b><br><small style="color:#94a3b8;">Protects coastal towns from storm surges + stores blue carbon</small>
+      </button>
+      <button class="offset-btn" onclick="invest('Electric Jeepney Battery Lease Fund for local transport co-ops')">
+        ⚡ <b>E-Jeepney Cooperative Subsidy</b><br><small style="color:#94a3b8;">Cuts urban diesel soot and lowers driver operating costs</small>
+      </button>
+    </div>
+    <div id="investResult" style="margin-top:8px;font-size:12px;color:#a7f3d0;"></div>
+    <div style="display:grid;grid-template-columns:1.25fr 1fr;gap:8px;width:100%;margin-top:8px;">
+      <button type="button" onclick="STPHShare.shareScreenshot()" style="min-height:42px;border-radius:11px;border:none;background:#0B3B96;color:#ffffff;font-weight:800;font-size:12.5px;cursor:pointer;">📤 Share Screenshot</button>
+      <button type="button" onclick="STPHShare.copyLink()" style="min-height:42px;border-radius:11px;border:1.5px solid #38bdf8;background:rgba(56,189,248,0.14);color:#7dd3fc;font-weight:800;font-size:12.5px;cursor:pointer;">🔗 Copy Link</button>
+    </div>
+    <button type="button" onclick="toggleEndView(false, 'endScreen')" style="min-height:42px;border-radius:11px;border:1.5px solid #94a3b8;background:#1e293b;color:#f8fafc;font-weight:800;font-size:12.5px;cursor:pointer;width:100%;margin-top:8px;">👀 View Final Screen</button>
+    <button class="btn" onclick="startGame()">Play Again</button>
+  </div>
+</div>
+
+<!-- Mid-Game Instructions Modal -->
+<div id="helpModal" style="display:none;position:fixed;inset:0;background:rgba(15,23,42,0.94);z-index:60;justify-content:center;align-items:center;padding:20px;">
+  <div style="max-width:380px;width:100%;background:#1e293b;border:1px solid #334155;border-radius:18px;padding:20px;text-align:left;color:#f8fafc;">
+    <h3 style="margin:0 0 8px;font-size:18px;">📘 Smog Eaters — Rules</h3>
+    <div style="font-size:12.5px;color:#cbd5e1;line-height:1.45;">
+      • Tap <b>Externality Clouds</b> before they reach the skyline. Each tap lightens the cloud by one shade of grey until it clears:<br>
+      <div class="shade-guide" style="margin:8px 0;">
+        <div class="shade-row"><span class="swatch-pill shade-1">☁️ Light Mist Grey</span><b>1 Tap</b></div>
+        <div class="shade-row"><span class="swatch-pill shade-2">☁️ Medium Haze Grey</span><b>2 Taps</b></div>
+        <div class="shade-row"><span class="swatch-pill shade-3">☁️ Dark Charcoal Smog</span><b>3 Taps</b></div>
+        <div class="shade-row"><span class="swatch-pill shade-4">☁️ Black Diesel Soot</span><b>4 Taps</b></div>
+      </div>
+      • Every 5 clouds cleared mints <b>1 Game carbon point</b>.<br>
+      • When the bus stops in traffic, tap rapidly to activate <b>Eco-Idle</b>.
+    </div>
+    <button onclick="closeHelp()" style="width:100%;margin-top:12px;padding:12px;border:none;border-radius:12px;background:#10b981;color:#064e3b;font-weight:800;font-size:14px;cursor:pointer;">▶ Resume Game</button>
+  </div>
+</div>
+
+<script>
+const CLOUDS = [
+  { label: "Noise Pollution", cost: 250, tag: "₱250 stress & sleep loss", taps: 1 },
+  { label: "Urban Heat Spike", cost: 350, tag: "₱350 extra cooling energy", taps: 2 },
+  { label: "Methane & CO₂", cost: 500, tag: "₱500 flood damage externality", taps: 3 },
+  { label: "Gridlock Exhaust", cost: 650, tag: "₱650 lost commuter wages", taps: 3 },
+  { label: "Heavy Diesel Soot", cost: 900, tag: "₱900 respiratory clinic cost", taps: 4 }
+];
+
+const STPHBest = {
+  get(key) {
+    try {
+      const v = parseFloat(localStorage.getItem('stph.best.' + key));
+      return Number.isFinite(v) ? v : 0;
+    } catch (e) { return 0; }
+  },
+  update(key, val) {
+    const num = Number(val) || 0;
+    const prev = this.get(key);
+    if (num > prev) {
+      try { localStorage.setItem('stph.best.' + key, String(num)); } catch (e) {}
+      return num;
+    }
+    return prev;
+  }
+};
+
+let cleared = 0, tokens = 0, savedCost = 0, timeLeft = 120;
+let gameLoop, spawnLoop, isStopped = false, idleTaps = 0;
+let liveSpeedKph = 34, useGps = false, gpsWatchId = null, stopCooldown = 0;
+
+// Live 1Hz telemetry hook from STPH Parasol Android WebView
+window.onParasolTelemetry = function(data) {
+  if (data && typeof data.speed_kph === 'number') {
+    document.getElementById('srcTag').textContent = '1Hz Live';
+    document.getElementById('simStopBtn').style.display = 'none';
+    applyLiveSpeed(data.speed_kph);
+  }
+};
+
+window.onParasolGpsState = function(active, reason) {
+  useGps = !!active;
+  const btn = document.getElementById('gpsBtn');
+  if (useGps) {
+    btn.textContent = 'Use Sim';
+    document.getElementById('srcTag').textContent = 'GPS Live';
+    document.getElementById('simStopBtn').style.display = 'none';
+  } else {
+    btn.textContent = 'Live GPS';
+    document.getElementById('srcTag').textContent = (reason && reason !== 'stopped') ? 'Sim (No GPS)' : 'Sim';
+    document.getElementById('simStopBtn').style.display = 'inline-block';
+  }
+};
+function toggleGps() {
+  useGps = !useGps;
+  if (useGps && window.ParasolLocation && typeof window.ParasolLocation.startGps === 'function') {
+    window.ParasolLocation.startGps();
+  } else {
+    if (window.ParasolLocation && typeof window.ParasolLocation.stopGps === 'function') {
+      window.ParasolLocation.stopGps();
+    }
+    window.onParasolGpsState(false, useGps ? 'unavailable' : 'stopped');
+  }
+}
+
+function applyLiveSpeed(kph) {
+  liveSpeedKph = Math.max(0, Math.min(80, Math.round(kph)));
+  if (liveSpeedKph <= 3 && !isStopped && stopCooldown <= 0) {
+    toggleTraffic();
+    return;
+  }
+  if (liveSpeedKph > 5 && isStopped) {
+    isStopped = false;
+    document.getElementById('idleBanner').classList.add('hidden');
+  }
+  if (!isStopped) {
+    document.getElementById('speedTxt').textContent = `${liveSpeedKph} km/h`;
+    document.getElementById('speedTxt').style.color = liveSpeedKph > 45 ? '#f59e0b' : '#34d399';
+    const rl = document.getElementById('roadLine');
+    rl.style.animationPlayState = 'running';
+    rl.style.animationDuration = Math.max(0.28, (34 / Math.max(10, liveSpeedKph))).toFixed(2) + 's';
+  }
+}
+
+function startGame() {
+  cleared = 0; tokens = 0; savedCost = 0; timeLeft = 120; isStopped = false; stopCooldown = 0;
+  if (!useGps && document.getElementById('srcTag').textContent === 'Sim') {
+    liveSpeedKph = 34;
+    document.getElementById('speedTxt').textContent = '34 km/h';
+    document.getElementById('speedTxt').style.color = '#34d399';
+  }
+  document.getElementById('startScreen').classList.add('hidden');
+  document.getElementById('endScreen').classList.add('hidden');
+  hideReopenPill();
+  document.getElementById('idleBanner').classList.add('hidden');
+  document.getElementById('investResult').textContent = '';
+  document.querySelectorAll('.cloud').forEach(c => c.remove());
+  updateHud();
+
+  clearInterval(gameLoop);
+  clearInterval(spawnLoop);
+
+  spawnLoop = setInterval(() => {
+    if (!isStopped && !window.gamePaused) spawnCloud();
+  }, 1250);
+
+  gameLoop = setInterval(() => {
+    if (window.gamePaused) return;
+    if (stopCooldown > 0) stopCooldown--;
+    timeLeft--;
+    const m = String(Math.floor(timeLeft / 60)).padStart(2, '0');
+    const s = String(timeLeft % 60).padStart(2, '0');
+    document.getElementById('timer').textContent = `${m}:${s}`;
+    if (timeLeft <= 0) endGame();
+  }, 1000);
+}
+
+function renderCloudVisual(el, label, tapsLeft) {
+  el.className = `cloud shade-${tapsLeft}`;
+  el.innerHTML = `☁️ ${label} <span class="tap-badge">${tapsLeft}×</span>`;
+}
+
+function spawnCloud() {
+  const arena = document.getElementById('arena');
+  const item = CLOUDS[Math.floor(Math.random() * CLOUDS.length)];
+  let tapsRemaining = item.taps;
+
+  const el = document.createElement('div');
+  renderCloudVisual(el, item.label, tapsRemaining);
+  const topPct = 8 + Math.random() * 45;
+  el.style.top = topPct + '%';
+  el.style.right = '-175px';
+  arena.appendChild(el);
+
+  let pos = -175;
+  // Heavier clouds drift slightly slower; live vehicle speed scales drift pace
+  const baseStep = tapsRemaining >= 4 ? 1.95 : tapsRemaining === 3 ? 2.2 : 2.5;
+  const move = setInterval(() => {
+    if (!document.body.contains(el)) { clearInterval(move); return; }
+    if (isStopped || window.gamePaused) return;
+    const speedFactor = Math.max(0.75, Math.min(1.5, liveSpeedKph / 34));
+    pos += baseStep * speedFactor;
+    el.style.right = pos + 'px';
+    if (pos > arena.clientWidth + 40) {
+      el.remove();
+      clearInterval(move);
+    }
+  }, 20);
+
+  el.onclick = () => {
+    if (isStopped || window.gamePaused) return;
+    tapsRemaining--;
+    if (tapsRemaining > 0) {
+      renderCloudVisual(el, item.label, tapsRemaining);
+      return;
+    }
+    clearInterval(move);
+    const rect = el.getBoundingClientRect();
+    const aRect = arena.getBoundingClientRect();
+    showPop(rect.left - aRect.left, rect.top - aRect.top, `🌳 ${item.tag}`);
+    el.remove();
+    cleared++;
+    savedCost += item.cost;
+    tokens = Math.floor(cleared / 5);
+    updateHud();
+  };
+}
+
+function showPop(x, y, text) {
+  const arena = document.getElementById('arena');
+  const p = document.createElement('div');
+  p.className = 'pop-text';
+  p.style.left = Math.max(8, Math.min(x, arena.clientWidth - 190)) + 'px';
+  p.style.top = y + 'px';
+  p.textContent = text;
+  arena.appendChild(p);
+  setTimeout(() => p.remove(), 1000);
+}
+
+function toggleTraffic() {
+  if (isStopped) return;
+  isStopped = true;
+  idleTaps = 0;
+  document.getElementById('idleCount').textContent = '0/8';
+  document.getElementById('speedTxt').textContent = '0 km/h (Stopped)';
+  document.getElementById('speedTxt').style.color = '#f59e0b';
+  document.getElementById('roadLine').style.animationPlayState = 'paused';
+  document.getElementById('idleBanner').classList.remove('hidden');
+}
+
+function tapEcoIdle() {
+  idleTaps++;
+  document.getElementById('idleCount').textContent = `${idleTaps}/8`;
+  if (idleTaps >= 8) {
+    isStopped = false;
+    stopCooldown = 8;
+    if (liveSpeedKph <= 3) liveSpeedKph = 28;
+    tokens += 1;
+    savedCost += 300;
+    updateHud();
+    document.getElementById('idleBanner').classList.add('hidden');
+    document.getElementById('speedTxt').textContent = `${liveSpeedKph} km/h`;
+    document.getElementById('speedTxt').style.color = '#34d399';
+    document.getElementById('roadLine').style.animationPlayState = 'running';
+  }
+}
+
+function updateHud() {
+  document.getElementById('cleared').textContent = cleared;
+  document.getElementById('tokens').textContent = tokens + ' 🪙';
+  document.getElementById('savedCost').textContent = '₱' + savedCost.toLocaleString();
+  const bestS = STPHBest.update('smog_eaters', savedCost);
+  const bEl = document.getElementById('bestSavedTxt'); if (bEl) bEl.textContent = '₱' + bestS.toLocaleString();
+}
+
+window.getShareSummary = function() {
+  return `🌿 Smog Eaters (STPH Parasol): Cleared ${cleared} externality clouds, saved ₱${savedCost.toLocaleString()} in hidden social costs & minted ${Math.max(1, tokens)} Game carbon points! #SafeTravelPH #BiyaheGames`;
+};
+
+
+function toggleEndView(show, modalId) {
+  const modal = document.getElementById(modalId);
+  let pill = document.getElementById('reopenScorePill');
+  if (!pill) {
+    pill = document.createElement('button');
+    pill.id = 'reopenScorePill';
+    pill.type = 'button';
+    pill.textContent = '📊 Score Card';
+    pill.style.cssText = 'position:fixed;left:50%;bottom:16px;transform:translateX(-50%);z-index:55;background:#0B3B96;color:#fff;border:1.5px solid #F8D01E;border-radius:999px;padding:9px 16px;font:800 12px system-ui,sans-serif;box-shadow:0 6px 20px rgba(0,0,0,0.5);cursor:pointer;white-space:nowrap;';
+    document.body.appendChild(pill);
+  }
+  pill.onclick = () => toggleEndView(true, modalId);
+  if (modal) modal.classList.toggle('hidden', !show);
+  pill.style.display = show ? 'none' : 'block';
+}
+function hideReopenPill() {
+  const pill = document.getElementById('reopenScorePill');
+  if (pill) pill.style.display = 'none';
+}
+
+function endGame() {
+  clearInterval(gameLoop);
+  clearInterval(spawnLoop);
+  document.getElementById('endScreen').classList.remove('hidden');
+  document.getElementById('finalStats').innerHTML =
+    `You neutralized <b>${cleared} Externality Clouds</b> (saving <b>₱${savedCost.toLocaleString()}</b> in hidden social costs) and minted <b>${Math.max(1, tokens)} Game carbon points</b>! (All-Time Best Saved: <b>₱${STPHBest.update('smog_eaters', savedCost).toLocaleString()}</b>)`;
+}
+
+document.getElementById('bestSavedTxt').textContent = '₱' + STPHBest.get('smog_eaters').toLocaleString();
+function invest(project) {
+  document.getElementById('investResult').innerHTML =
+    `✅ Allocated <b>${Math.max(1, tokens)} Game carbon points</b> to <b>${project}</b>!`;
+}
+
+window.gamePaused = false;
+function openHelp() {
+  window.gamePaused = true;
+  document.getElementById('helpModal').style.display = 'flex';
+}
+function closeHelp() {
+  window.gamePaused = false;
+  document.getElementById('helpModal').style.display = 'none';
+}
+
+const STPHShare = {
+  url: "https://safetravelph.org/virtual-games",
+  toast(msg) {
+    let el = document.getElementById("stphShareToast");
+    if (!el) {
+      el = document.createElement("div");
+      el.id = "stphShareToast";
+      el.style.cssText = "position:fixed;left:50%;bottom:22px;transform:translateX(-50%);background:#0B3B96;color:#fff;border:1.5px solid #F8D01E;padding:9px 16px;border-radius:999px;font:700 12px system-ui,sans-serif;z-index:9999;box-shadow:0 8px 24px rgba(0,0,0,0.45);transition:opacity 0.2s;";
+      document.body.appendChild(el);
+    }
+    el.textContent = msg;
+    el.style.opacity = "1";
+    clearTimeout(el._t);
+    el._t = setTimeout(() => { el.style.opacity = "0"; }, 2200);
+  },
+  shareScreenshot(customText) {
+    const text = customText || (typeof window.getShareSummary === "function" ? window.getShareSummary() : "Check out my SafeTravelPH Biyahe Games score! #SafeTravelPH #BiyaheGames");
+    if (window.ParasolShare && typeof window.ParasolShare.shareResultWithScreenshot === "function") {
+      window.ParasolShare.shareResultWithScreenshot(text, this.url);
+    } else if (navigator.share) {
+      navigator.share({ title: "SafeTravelPH Biyahe Games", text: text, url: this.url }).catch(() => {});
+    } else {
+      this.copyLink(text);
+      this.toast("Browser mode: Score & link copied!");
+    }
+  },
+  copyLink(customText) {
+    const text = customText || (typeof window.getShareSummary === "function" ? window.getShareSummary() : "Play SafeTravelPH Biyahe Games!");
+    const payload = `${text}\n${this.url}`;
+    if (window.ParasolShare && typeof window.ParasolShare.copyLink === "function") {
+      window.ParasolShare.copyLink(this.url, text);
+      this.toast("🔗 Link & score copied!");
+      return;
+    }
+    const done = (ok) => this.toast(ok ? "🔗 Link & score copied!" : "Copy failed — screenshot this screen!");
+    if (navigator.clipboard && window.isSecureContext) {
+      navigator.clipboard.writeText(payload).then(() => done(true), () => this._legacyCopy(payload, done));
+    } else {
+      this._legacyCopy(payload, done);
+    }
+  },
+  _legacyCopy(text, done) {
+    try {
+      const ta = document.createElement("textarea");
+      ta.value = text;
+      ta.style.position = "fixed";
+      ta.style.opacity = "0";
+      document.body.appendChild(ta);
+      ta.select();
+      const ok = document.execCommand("copy");
+      ta.remove();
+      done(ok);
+    } catch (e) { done(false); }
+  }
+};
+</script>
+</body>
+</html>

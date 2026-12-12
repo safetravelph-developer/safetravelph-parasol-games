@@ -1,0 +1,1258 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>The Hidden Price Tag — SafeTravelPH</title>
+<style>
+  * { box-sizing: border-box; user-select: none; -webkit-tap-highlight-color: transparent; }
+  html, body {
+    margin: 0; padding: 0; height: 100%; overflow: hidden;
+  }
+  body {
+    font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+    background: #0b1120; color: #f8fafc;
+    display: flex; justify-content: center; align-items: stretch;
+    height: 100vh; height: 100dvh;
+  }
+  #app {
+    width: 100%; max-width: 430px; height: 100%; max-height: 780px; margin: auto;
+    background: #111827; border: 1px solid #1e293b; border-radius: 20px;
+    display: flex; flex-direction: column; padding: 12px 14px calc(14px + env(safe-area-inset-bottom, 0px));
+    position: relative; overflow: hidden;
+    box-shadow: 0 20px 55px rgba(0,0,0,0.65);
+  }
+  header {
+    display: flex; justify-content: space-between; align-items: center;
+    padding-bottom: 8px; border-bottom: 1px solid #1f2937; gap: 6px; flex-shrink: 0;
+  }
+  .tag {
+    background: rgba(56,189,248,0.15); color: #38bdf8; padding: 4px 9px;
+    border-radius: 999px; font-size: 10.5px; font-weight: 800; letter-spacing: 0.02em;
+    white-space: nowrap;
+  }
+  .hdr-right {
+    display: flex; align-items: center; gap: 6px;
+  }
+  .hdr-btn {
+    background: #1e293b; color: #f8fafc; border: 1px solid #334155;
+    border-radius: 8px; padding: 4px 8px; font-size: 11px; font-weight: 800; cursor: pointer;
+    min-height: 30px;
+  }
+  .hdr-btn:hover { border-color: #38bdf8; }
+  .score-box {
+    text-align: right; line-height: 1.15;
+  }
+  .score { font-weight: 900; color: #34d399; font-size: 12.5px; }
+  .best-sub { font-size: 10px; font-weight: 700; color: #fbbf24; }
+
+  .progress {
+    height: 6px; background: #1e293b; border-radius: 4px; margin: 9px 0; overflow: hidden; flex-shrink: 0;
+  }
+  .progress-fill { height: 100%; background: #38bdf8; width: 20%; transition: width 0.3s; }
+
+  #quizArea {
+    display: flex; flex-direction: column; flex: 1; min-height: 0; overflow-y: auto;
+  }
+  .scene-card {
+    background: #1e293b; border: 1px solid #334155; border-radius: 15px;
+    padding: 12px 14px; margin-bottom: 9px; flex-shrink: 0;
+  }
+  .scene-visual {
+    background: #0f172a; border-radius: 11px; padding: 10px; text-align: center;
+    font-size: 25px; margin-bottom: 8px; letter-spacing: 2px;
+  }
+  .scene-card h2 { font-size: 15.5px; margin: 0 0 5px; line-height: 1.25; }
+  .scene-card p { font-size: 12.5px; color: #cbd5e1; margin: 0; line-height: 1.42; }
+
+  .options { display: flex; flex-direction: column; gap: 8px; }
+  .opt {
+    background: #1e293b; border: 1.5px solid #334155; color: #f8fafc;
+    padding: 11px 12px; border-radius: 12px; text-align: left; font-size: 12.5px;
+    font-weight: 600; cursor: pointer; transition: all 0.15s; line-height: 1.35;
+  }
+  .opt:hover { border-color: #38bdf8; }
+  .opt.correct { background: rgba(16,185,129,0.22); border-color: #10b981; color: #a7f3d0; }
+  .opt.wrong { background: rgba(239,68,68,0.22); border-color: #ef4444; color: #fecaca; }
+
+  .explain {
+    background: #0f172a; border-left: 3.5px solid #38bdf8; padding: 9px 11px;
+    border-radius: 8px; font-size: 12px; color: #e2e8f0; line-height: 1.42;
+    margin-top: 9px;
+  }
+  .next-btn {
+    background: #38bdf8; color: #082f49; border: none; padding: 13px;
+    border-radius: 12px; font-weight: 900; font-size: 14px; cursor: pointer; margin-top: 9px;
+    width: 100%; flex-shrink: 0;
+  }
+  .hidden { display: none !important; }
+
+  /* Start / Purpose Screen & Modals */
+  .screen {
+    position: absolute; inset: 0; background: #111827; padding: 20px 18px;
+    display: flex; flex-direction: column; justify-content: space-between; text-align: center;
+    z-index: 30; overflow-y: auto;
+  }
+  .purpose-box {
+    background: #1e293b; border: 1px solid #334155; border-radius: 14px;
+    padding: 13px 14px; text-align: left; font-size: 12.5px; line-height: 1.5; color: #cbd5e1;
+  }
+  .purpose-box b { color: #f8fafc; }
+  .pill-row {
+    display: flex; flex-wrap: wrap; gap: 6px; justify-content: center; margin-top: 6px;
+  }
+  .topic-chip {
+    background: rgba(56,189,248,0.12); border: 1px solid rgba(56,189,248,0.35);
+    color: #7dd3fc; font-size: 10.5px; font-weight: 700; padding: 3px 9px; border-radius: 999px;
+  }
+
+  .cert {
+    background: linear-gradient(135deg, #064e3b, #0f172a);
+    border: 2px solid #10b981; border-radius: 16px; padding: 14px; text-align: left;
+    margin: 10px 0; font-size: 12.5px; line-height: 1.5;
+  }
+</style>
+<script src="lifecycle.js"></script><link rel="stylesheet" href="mobile.css"></head>
+<body>
+<div id="app">
+  <header>
+    <div class="tag" id="hdrTag">🔍 HIDDEN PRICE TAG</div>
+    <div class="hdr-right">
+      <button class="hdr-btn" id="langBtn" onclick="toggleLang()" title="Switch English / Filipino">EN / FIL</button>
+      <button class="hdr-btn" onclick="openPurposeModal()" title="Game Purpose & Info">❓</button>
+      <div class="score-box">
+        <div class="score" id="scoreTxt">0 / 5</div>
+        <div class="best-sub" id="bestScoreTxt">Best: 0/5</div>
+      </div>
+    </div>
+  </header>
+
+  <div class="progress"><div class="progress-fill" id="prog"></div></div>
+
+  <div id="quizArea">
+    <div class="scene-card">
+      <div class="scene-visual" id="visual">🚗🚗🚗🚗 vs 🚌</div>
+      <h2 id="qTitle">Question</h2>
+      <p id="qDesc">Description</p>
+    </div>
+
+    <div class="options" id="options"></div>
+    <div class="explain hidden" id="explainBox"></div>
+    <button class="next-btn hidden" id="nextBtn" onclick="nextQ()">Next Street Clue →</button>
+  </div>
+
+  <!-- End Area -->
+  <div id="endArea" class="hidden" style="text-align:center;margin:auto 0;overflow-y:auto;">
+    <div style="font-size:44px;">📜🌿</div>
+    <h2 style="margin:6px 0 4px;" id="endTitle">Commuter Carbon Certificate</h2>
+    <p style="color:#94a3b8;font-size:12.5px;margin:0;" id="finalMsg"></p>
+    <div class="cert" id="certCard"></div>
+    <div style="display:grid;grid-template-columns:1.25fr 1fr;gap:8px;width:100%;margin-top:8px;">
+      <button type="button" onclick="STPHShare.shareScreenshot()" style="min-height:42px;border-radius:11px;border:none;background:#0B3B96;color:#ffffff;font-weight:800;font-size:12.5px;cursor:pointer;">📤 Share Screenshot</button>
+      <button type="button" onclick="STPHShare.copyLink()" style="min-height:42px;border-radius:11px;border:1.5px solid #38bdf8;background:rgba(56,189,248,0.14);color:#7dd3fc;font-weight:800;font-size:12.5px;cursor:pointer;">🔗 Copy Link</button>
+    </div>
+    <button type="button" onclick="toggleLastClueView(false)" style="min-height:42px;border-radius:11px;border:1.5px solid #94a3b8;background:#1e293b;color:#f8fafc;font-weight:800;font-size:12.5px;cursor:pointer;width:100%;margin-top:8px;">👀 View Last Clue</button>
+    <button class="next-btn" id="playAgainBtn" onclick="restart()">🎲 Play 5 New Clues</button>
+  </div>
+
+  <!-- Pre-Game Purpose & Instructions Overlay -->
+  <div class="screen" id="startScreen">
+    <div>
+      <div style="font-size:44px;line-height:1;">🏷️🚌🌍</div>
+      <h1 style="margin:8px 0 4px;font-size:22px;" id="startTitle">The Hidden Price Tag</h1>
+      <p style="color:#94a3b8;font-size:12.5px;margin:0;" id="startSub">Uncover the true cost of how our cities move</p>
+    </div>
+
+    <div class="purpose-box" id="purposeContent"></div>
+
+    <div class="pill-row" id="topicChips">
+      <span class="topic-chip">30-Clue Bank</span>
+      <span class="topic-chip">5 Random Cards / Round</span>
+      <span class="topic-chip">EN / FIL Bilingual</span>
+    </div>
+
+    <button class="next-btn" id="startBtn" onclick="startQuiz()">▶ Start 5-Clue Investigation</button>
+  </div>
+
+  <!-- Mid-Game Purpose Info Modal -->
+  <div class="screen hidden" id="purposeModal" style="background:rgba(15,23,42,0.97);">
+    <div>
+      <div style="font-size:40px;line-height:1;">💡🏷️</div>
+      <h2 style="margin:8px 0 4px;font-size:20px;" id="modalPurposeTitle">Why This Game Matters</h2>
+    </div>
+    <div class="purpose-box" id="modalPurposeBody"></div>
+    <button class="next-btn" id="resumeBtn" onclick="closePurposeModal()">▶ Back to Question</button>
+  </div>
+</div>
+
+<script>
+const CARDS_PER_ROUND = 5;
+
+// 30 Bilingual (EN + FIL/Taglish) Mobility Externality & Climate Finance Questions
+const QUESTION_BANK = [
+  {
+    visual: "🚗🚗🚗🚗🚗  🆚  🚌",
+    title: { en: "Road Space & Congestion Externality", fil: "Espasyo sa Kalsada at Traffic" },
+    desc: {
+      en: "50 commuters are heading to Makati. Compare 40 private cars vs. 1 city bus.",
+      fil: "50 commuters ang papuntang Makati. Ikumpara ang 40 private cars vs. 1 city bus."
+    },
+    opts: {
+      en: [
+        "Both cause the same traffic because they use the same road",
+        "40 cars take ~10× more road space, imposing time-loss externalities on everyone",
+        "The bus causes more congestion because it is wider"
+      ],
+      fil: [
+        "Pareho lang sila ng dulot na traffic dahil iisang kalsada ang gamit",
+        "~10× mas malaking espasyo ang sakop ng 40 kotse, kaya lahat ay naaabala sa traffic",
+        "Mas nakaka-traffic ang bus dahil mas malapad ito"
+      ]
+    },
+    correct: 1,
+    explain: {
+      en: "A single bus carries 45–60 people in the footprint of ~2.5 cars. Private drivers don't pay for the minutes they steal from everyone stuck behind them.",
+      fil: "Kayang magsakay ng 1 bus ng 45–60 katao sa espasyong katumbas lang ng ~2.5 kotse. Hindi binabayaran ng solo driver ang oras na nasasayang ng ibang commuter."
+    }
+  },
+  {
+    visual: "⛽₱65/L  +  🏥🌫️❓",
+    title: { en: "What’s Missing from the Gas Pump Price?", fil: "Ano ang Kulang sa Presyo ng Gasolina?" },
+    desc: {
+      en: "When someone buys fuel, the pump price covers oil refining and taxes—but what hidden cost is left out?",
+      fil: "Kapag bumibili ng gasolina, kasama sa presyo ang refining at tax—pero anong nakatagong gastos ang hindi kasama?"
+    },
+    opts: {
+      en: [
+        "Negative externalities like asthma hospitalizations and flood damage",
+        "The cost of the car's air conditioning",
+        "Tollway maintenance fees"
+      ],
+      fil: [
+        "Negative externalities tulad ng gastos sa ospital dahil sa hika at pinsala ng baha",
+        "Gastos sa aircon ng kotse",
+        "Bayad sa maintenance ng tollway"
+      ]
+    },
+    correct: 0,
+    explain: {
+      en: "That gap between private cost (pump price) and total societal cost (health + climate damage) is a negative externality.",
+      fil: "Ang agwat sa pagitan ng presyo sa gasolinahan at ng gastos sa kalusugan at klima ng lipunan ang tinatawag na negative externality."
+    }
+  },
+  {
+    visual: "📡🚌 ➡️ 📊 ➡️ 🪙",
+    title: { en: "How Does Riding a Bus Create a Game carbon point?", fil: "Paano Nakakagawa ng Game carbon point ang Bus?" },
+    desc: {
+      en: "STPH Parasol logs a bus's GPS distance and passenger count every second. Why does that matter?",
+      fil: "Nire-record ng STPH Parasol ang GPS distance at dami ng pasahero bawat segundo. Bakit ito mahalaga?"
+    },
+    opts: {
+      en: [
+        "It turns your phone battery into solar power",
+        "It provides Measurement, Reporting & Verification (MRV) to prove real CO₂ cuts",
+        "It automatically deducts carbon tax from the driver"
+      ],
+      fil: [
+        "Ginagawa nitong solar power ang battery ng phone mo",
+        "Nagbibigay ito ng Measurement, Reporting & Verification (MRV) para patunayan ang totoong bawas sa CO₂",
+        "Awtomatiko itong nagkakaltas ng tax sa driver"
+      ]
+    },
+    correct: 1,
+    explain: {
+      en: "Nobody buys an unverified climate claim. Second-by-second telemetry proves exact emissions avoided compared to private cars.",
+      fil: "Walang bibili ng climate claim kung walang patunay. Ang 1Hz telemetry ang ebidensya ng eksaktong CO₂ na naiwasan."
+    }
+  },
+  {
+    visual: "🏭💰 ➡️ 🪙 ➡️ 🚐⚡",
+    title: { en: "Where Does Game carbon point Money Go?", fil: "Saan Napupunta ang Pondo ng Game carbon points?" },
+    desc: {
+      en: "Suppose an airline or tech firm buys 1,000 tons of verified transit game carbon points. What happens?",
+      fil: "Halimbawang bumili ang isang kumpanya ng 1,000 tonelada ng verified transit game carbon points. Saan ito napupunta?"
+    },
+    opts: {
+      en: [
+        "The money disappears into a generic overseas bank account",
+        "It finances electric jeepneys, charging hubs, or lower commuter fares",
+        "It pays people to drive more private cars"
+      ],
+      fil: [
+        "Nawawala lang ang pera sa isang generic bank account",
+        "Pinopondohan nito ang electric jeepneys, charging hubs, o mas murang pamasahe",
+        "Ipinambabayad ito para dumami ang private cars"
+      ]
+    },
+    correct: 1,
+    explain: {
+      en: "Carbon crediting puts a financial reward on low-carbon mobility, channeling climate budgets directly into cleaner public transport.",
+      fil: "Dinadala ng carbon crediting ang climate finance diretso sa pagpapaganda at paglilinis ng public transport."
+    }
+  },
+  {
+    visual: "🤝🚌 (45 Riders Onboard)",
+    title: { en: "The Power of 'Bundling' Micro-Trips", fil: "Lakas ng 'Bundling' ng Araw-araw na Biyahe" },
+    desc: {
+      en: "Your single 5 km bus ride saves ~0.6 kg of CO₂—too small to trade alone. How do transit projects trade credits?",
+      fil: "Ang 5 km mong biyahe sa bus ay nakakatipid ng ~0.6 kg CO₂—maliit kung mag-isa. Paano ito nagiging tradable credit?"
+    },
+    opts: {
+      en: [
+        "They bundle millions of passenger trips across the whole bus fleet",
+        "Each passenger has to mail a paper receipt to the UN",
+        "Only trips longer than 500 km count"
+      ],
+      fil: [
+        "Pinagsasama-sama (bundle) ang milyon-milyong biyahe ng pasahero sa buong fleet",
+        "Kailangang magpadala ng resibo ang bawat pasahero sa UN",
+        "Mga biyaheng lampas 500 km lang ang binibilang"
+      ]
+    },
+    correct: 0,
+    explain: {
+      en: "Aggregating thousands of daily rides across equipped buses turns tiny individual savings into bankable climate finance.",
+      fil: "Kapag pinagsama-sama ang libo-libong biyahe araw-araw, ang maliliit na tipid sa carbon ay nagiging malaking pondo para sa malinis na transportasyon."
+    }
+  },
+  {
+    visual: "🅿️🏢  🆚  🌳🚲",
+    title: { en: "The Hidden Cost of 'Free' Mall Parking", fil: "Nakatagong Presyo ng 'Libreng' Parking" },
+    desc: {
+      en: "Building one structured urban car parking slot in Metro Manila costs ₱500,000–₱1,000,000. Who ends up paying for 'free' parking?",
+      fil: "Ang pagpapatayo ng 1 car parking slot sa siyudad ay nagkakahalaga ng ₱500k–₱1M. Sino ang nagbabayad ng 'free' parking?"
+    },
+    opts: {
+      en: [
+        "Everyone—through higher grocery/retail prices and less space for trees or sidewalks",
+        "Only the car manufacturer",
+        "Nobody, because concrete is free"
+      ],
+      fil: [
+        "Lahat ng mamimili—sa pamamagitan ng mas mahal na bilihin at mas kaunting espasyo para sa puno at bangketa",
+        "Ang car manufacturer lang",
+        "Wala, dahil libre ang semento"
+      ]
+    },
+    correct: 0,
+    explain: {
+      en: "There is no such thing as free parking: construction and land costs are baked into store prices paid by commuters who walked or took a jeepney.",
+      fil: "Walang totoong 'free parking'—ipinapatong ang gastos ng parking building sa presyo ng bilihin na binabayaran pati ng mga nag-jeep at naglakad."
+    }
+  },
+  {
+    visual: "🫁👶  +  💨🚛",
+    title: { en: "Why Diesel Soot (PM2.5) Is So Dangerous", fil: "Bakit Delikado ang Diesel Soot (PM2.5)?" },
+    desc: {
+      en: "Fine particulate matter (PM2.5) from tailpipes is 30× thinner than a human hair. What happens when we breathe it in?",
+      fil: "Ang PM2.5 mula sa tambutso ay 30× na mas manipis sa buhok ng tao. Ano ang epekto nito kapag nalanghap?"
+    },
+    opts: {
+      en: [
+        "It stays harmlessly on the outside of your clothes",
+        "It penetrates deep into the lungs and bloodstream, raising asthma and heart risks",
+        "It disappears as soon as the sun comes out"
+      ],
+      fil: [
+        "Dumidikit lang ito sa damit nang walang epekto",
+        "Pumapasok ito sa baga at daluyan ng dugo, na nagdudulot ng hika at sakit sa puso",
+        "Nawawala ito agad pagkalabas ng araw"
+      ]
+    },
+    correct: 1,
+    explain: {
+      en: "Tailpipe PM2.5 hits street vendors, traffic enforcers, children, and jeepney passengers hardest—creating huge unpaid public health bills.",
+      fil: "Pinaka-apektado ng PM2.5 ang mga street vendor, enforcer, bata, at commuter—isang mabigat na health externality."
+    }
+  },
+  {
+    visual: "🌡️🛣️  🆚  🌳🚶",
+    title: { en: "Asphalt Highways & Urban Heat", fil: "Aspalto at Urban Heat Island" },
+    desc: {
+      en: "Wide treeless roads absorb sunlight all day. How much hotter can a concrete avenue feel than a tree-lined street?",
+      fil: "Sinisipsip ng malalapad at walang-punong kalsada ang init ng araw. Gaano kainit ang concrete avenue kumpara sa kalyeng may mga puno?"
+    },
+    opts: {
+      en: [
+        "Exact same temperature",
+        "3°C to 5°C hotter, making walking and waiting for rides exhausting",
+        "2°C cooler because asphalt reflects heat"
+      ],
+      fil: [
+        "Eksaktong pareho lang ang temperatura",
+        "Mas mainit nang 3°C hanggang 5°C, kaya nakakapagod maglakad at mag-antay ng masasakyan",
+        "Mas malamig nang 2°C"
+      ]
+    },
+    correct: 1,
+    explain: {
+      en: "Replacing shade trees with extra car lanes worsens the urban heat island effect, discouraging active walking and cycling.",
+      fil: "Kapag pinutol ang mga puno para palaparin ang kalsada, tumataas ang urban heat at lalong ayaw maglakad ng mga tao."
+    }
+  },
+  {
+    visual: "🛣️➕🚗 ➡️ 🚗🚗🚗🚗",
+    title: { en: "The Trap of 'Just One More Lane'", fil: "Ang Patibong ng 'One More Lane'" },
+    desc: {
+      en: "Cities often widen roads to fix traffic, yet gridlock returns within 2–3 years. What do transport planners call this?",
+      fil: "Madalas palaparin ang kalsada para mawala ang traffic, pero bumabalik din ito pagkalipas ng 2–3 taon. Ano ang tawag dito?"
+    },
+    opts: {
+      en: [
+        "Induced Demand — wider roads encourage more people to drive cars",
+        "Gravity Shift",
+        "Zero-Emission Cruise"
+      ],
+      fil: [
+        "Induced Demand — mas malapad na kalsada ay humihikayat sa mas maraming magkotse",
+        "Gravity Shift",
+        "Zero-Emission Cruise"
+      ]
+    },
+    correct: 0,
+    explain: {
+      en: "You cannot build your way out of car congestion. Moving people—not cars—via dedicated busways and trains is the only lasting solution.",
+      fil: "Hindi nasosolusyunan ng dagdag na car lane ang traffic. Ang paglipat sa busway, tren, at bike lane ang tunay na solusyon."
+    }
+  },
+  {
+    visual: "🚲🛡️  🆚  🚗🚕",
+    title: { en: "Protected Bike Lanes Save Lives & Money", fil: "Protected Bike Lanes: Ligtas at Tipid" },
+    desc: {
+      en: "When a city installs concrete-protected bike lanes, who benefits besides cyclists?",
+      fil: "Kapag naglagay ang lungsod ng concrete-protected bike lanes, sino pa ang nakikinabang bukod sa siklista?"
+    },
+    opts: {
+      en: [
+        "Nobody else uses the street",
+        "Motorists and transit riders too—because every bike trip removes a car from traffic",
+        "Only bicycle repair shops"
+      ],
+      fil: [
+        "Wala nang ibang nakikinabang",
+        "Pati motorista at commuter—dahil bawat nagbibisikleta ay bawas na kotse sa traffic",
+        "Mga bike shop lang"
+      ]
+    },
+    correct: 1,
+    explain: {
+      en: "Safe bike networks shift short 1–5 km car trips onto bicycles, freeing up road space and cutting fuel demand for everyone.",
+      fil: "Ang ligtas na bike lane ay nagbabawas ng maiikling biyahe ng kotse, kaya lumuluwag ang kalsada para sa lahat."
+    }
+  },
+  {
+    visual: "🔊🚛  +  😴💔",
+    title: { en: "Traffic Noise Is a Real Health Cost", fil: "Ingay ng Traffic: May Presyo sa Kalusugan" },
+    desc: {
+      en: "Constant honking and loud engines along major corridors aren't just annoying. What is their hidden externality?",
+      fil: "Ang tuloy-tuloy na busina at ugong ng makina sa highway ay hindi lang nakakainis. Ano ang hidden cost nito?"
+    },
+    opts: {
+      en: [
+        "It helps students study faster",
+        "Chronic stress, disrupted sleep, and higher blood pressure for nearby residents",
+        "It reduces air pollution"
+      ],
+      fil: [
+        "Nakakatulong ito sa pag-aaral ng mga bata",
+        "Stress, kulang sa tulog, at high blood pressure sa mga nakatira malapit sa kalsada",
+        "Nakakabawas ito ng polusyon"
+      ]
+    },
+    correct: 1,
+    explain: {
+      en: "Noise pollution is an invisible externality. Quiet electric PUVs and calmer traffic speeds protect neighborhood health.",
+      fil: "Isang uri ng externality ang noise pollution. Ang tahimik na electric PUVs at maayos na takbo ng traffic ay nagpoprotekta sa kalusugan."
+    }
+  },
+  {
+    visual: "🌧️🌊  +  🛣️🧱",
+    title: { en: "Concrete Roads vs. Urban Flooding", fil: "Sementadong Kalsada at Baha" },
+    desc: {
+      en: "Replacing parks and soil with impermeable asphalt and parking lots increases flood risk because:",
+      fil: "Ang pagpapalit ng lupa at parke ng aspalto at parking lot ay nagpapalala ng baha dahil:"
+    },
+    opts: {
+      en: [
+        "Rainwater cannot soak into the ground and overwhelms street drains",
+        "Asphalt attracts extra rain clouds",
+        "Cars drink the rainwater"
+      ],
+      fil: [
+        "Hindi makasipsip ng tubig-ulan ang semento kaya umaapaw agad ang mga kanal",
+        "Humahatak ng ulan ang aspalto",
+        "Sinisipsip ng kotse ang baha"
+      ]
+    },
+    correct: 0,
+    explain: {
+      en: "Car-centric paving increases stormwater runoff, turning heavy habagat rains into costly commuter gridlock and property damage.",
+      fil: "Ang sobrang pagpapasemento para sa kotse ay nagpapabilis ng pagbaha tuwing malakas ang ulan."
+    }
+  },
+  {
+    visual: "⏰😫  2 hrs/day × 240 days",
+    title: { en: "The Hidden Price of Lost Commute Hours", fil: "Halaga ng Nasasayang na Oras sa Traffic" },
+    desc: {
+      en: "Losing 2 extra hours a day in traffic adds up to 480 hours a year—equal to 60 full workdays! Who pays for that lost time?",
+      fil: "Ang 2 oras na dagdag sa traffic araw-araw ay katumbas ng 480 oras o 60 workdays kada taon! Sino ang nagbabayad nito?"
+    },
+    opts: {
+      en: [
+        "Workers and families—in lost rest, family time, and lower productivity",
+        "The traffic light company",
+        "Time lost in traffic has zero economic value"
+      ],
+      fil: [
+        "Mga manggagawa at pamilya—sa nawalang pahinga, oras sa pamilya, at kita",
+        "Ang kumpanya ng traffic light",
+        "Walang halaga ang oras sa traffic"
+      ]
+    },
+    correct: 0,
+    explain: {
+      en: "Congestion steals millions of productive hours every week. Dedicated bus lanes and trains give commuters their time back.",
+      fil: "Milyon-milyong oras ang ninanakaw ng traffic bawat linggo. Ibinabalik ng mabilis na busway at tren ang oras ng Pilipino."
+    }
+  },
+  {
+    visual: "🚌⚡  🆚  🚌⛽",
+    title: { en: "Electric vs. Diesel PUVs in Dense Cities", fil: "Electric vs. Diesel PUV sa Siyudad" },
+    desc: {
+      en: "Why do electric jeepneys and buses deliver an extra health benefit on crowded streets even before the grid is 100% solar?",
+      fil: "Bakit may agarang benepisyo sa kalusugan ang electric jeepney at bus sa mataong kalsada kahit hindi pa 100% solar ang kuryente?"
+    },
+    opts: {
+      en: [
+        "They have zero tailpipe exhaust right where people walk, shop, and breathe",
+        "They never need tires",
+        "They run without electricity"
+      ],
+      fil: [
+        "Zero tailpipe exhaust sila sa mismong kalsada kung saan naglalakad at humihinga ang mga tao",
+        "Hindi sila gumagamit ng gulong",
+        "Tumatakbo sila nang walang kuryente"
+      ]
+    },
+    correct: 0,
+    explain: {
+      en: "Eliminating street-level NOx and soot immediately cleans the air for commuters, students, and sidewalk vendors.",
+      fil: "Ang pag-alis ng usok sa mismong kalsada ay agad nagpapalinis ng hangin para sa mga commuter at vendor."
+    }
+  },
+  {
+    visual: "🛑🔥  Bus Idling 15 Mins",
+    title: { en: "Why Smooth Driving & Eco-Idle Matter", fil: "Bakit Mahalaga ang Smooth Driving at Eco-Idle?" },
+    desc: {
+      en: "Jackrabbit acceleration and hard braking burn up to 25% more fuel and wear down brake pads into toxic dust. What solves this?",
+      fil: "Ang biglaang arangkada at preno ay kumakain ng hanggang 25% mas maraming krudo at nagdudulot ng brake dust. Ano ang solusyon?"
+    },
+    opts: {
+      en: [
+        "Smooth cruising speeds, dedicated bus lanes, and turning off engines during long stops",
+        "Honking continuously at red lights",
+        "Driving faster between red lights"
+      ],
+      fil: [
+        "Smooth cruising speed, bus lanes, at pagpatay ng makina kapag matagal ang hinto",
+        "Tuloy-tuloy na pagbusina",
+        "Mas mabilis na pagpapatakbo bago mag-red light"
+      ]
+    },
+    correct: 0,
+    explain: {
+      en: "Smooth driving cuts fuel costs for operators, reduces passenger motion sickness, and lowers carbon emissions per trip.",
+      fil: "Tipid sa krudo, mas komportable ang biyahe ng pasahero, at mas mababa ang emissions kapag smooth ang pagmamaneho."
+    }
+  },
+  {
+    visual: "🚸🏫  +  🚗💨",
+    title: { en: "Tailpipe Exhaust at a Child's Height", fil: "Usok ng Tambutso sa Tapat ng mga Bata" },
+    desc: {
+      en: "Why are elementary students walking near idling cars exposed to higher pollution concentrations than adults?",
+      fil: "Bakit mas mataas ang polusyong nalalanghap ng mga batang naglalakad malapit sa mga nakahintong kotse?"
+    },
+    opts: {
+      en: [
+        "Children breathe faster and their noses are closer to car exhaust pipe height",
+        "Children walk faster than cars",
+        "Exhaust fumes float straight to space"
+      ],
+      fil: [
+        "Mas mabilis huminga ang mga bata at mas malapit ang taas nila sa tambutso ng kotse",
+        "Mas mabilis maglakad ang mga bata kaysa kotse",
+        "Umaakyat agad sa langit ang usok"
+      ]
+    },
+    correct: 0,
+    explain: {
+      en: "Car-free school zones and safe sidewalks protect developing lungs from concentrated tailpipe emissions.",
+      fil: "Ang car-free school zones at malawak na bangketa ay nagpoprotekta sa baga ng mga bata."
+    }
+  },
+  {
+    visual: "💰⛽  Taxpayer Subsidy",
+    title: { en: "Who Pays for Road Wear & Tear?", fil: "Sino ang Nagbabayad ng Sira sa Kalsada?" },
+    desc: {
+      en: "Road repairs, flyovers, and traffic enforcers cost billions of pesos each year. Where does most of that money come from?",
+      fil: "Bilyon-bilyong piso ang gastos sa road repair, flyover, at traffic enforcers taon-taon. Saan galing ang malaking bahagi nito?"
+    },
+    opts: {
+      en: [
+        "General taxes (including VAT paid by non-car-owning commuters)",
+        "Only from parking meters",
+        "From overseas tourists"
+      ],
+      fil: [
+        "Sa pangkalahatang buwis (kasama ang VAT na binabayaran ng mga commuter na walang kotse)",
+        "Sa parking meters lang",
+        "Sa mga turista lang"
+      ]
+    },
+    correct: 0,
+    explain: {
+      en: "Over 80% of Metro Manila households don't own a car, yet their taxes help fund car-centric flyovers—making public transit investment a fairness issue.",
+      fil: "Mahigit 80% ng pamilya sa Metro Manila ay walang kotse, pero kasama ang buwis nila sa pondo ng kalsada—kaya makatarungan ang pag-invest sa public transport."
+    }
+  },
+  {
+    visual: "🚶‍♀️500m ➡️ 🚉",
+    title: { en: "The 'First & Last Mile' Connection", fil: "Ang 'First & Last Mile' ng Biyahe" },
+    desc: {
+      en: "A fast train or bus line loses riders if the last 500 meters to home or school has broken, obstructed sidewalks. Why?",
+      fil: "Kahit mabilis ang tren o bus, nahihirapan ang pasahero kung sira o barado ang huling 500m na lakaran pauwi. Bakit?"
+    },
+    opts: {
+      en: [
+        "Every transit trip starts and ends as a walking, cycling, or feeder-jeep trip",
+        "Trains only run on weekends",
+        "Sidewalks are only for storefronts"
+      ],
+      fil: [
+        "Bawat biyahe sa transit ay nagsisimula at nagtatapos sa paglalakad, pagbibisikleta, o feeder jeep",
+        "Tuwing weekend lang umaandar ang tren",
+        "Para sa tindahan lang ang bangketa"
+      ]
+    },
+    correct: 0,
+    explain: {
+      en: "Safe, unobstructed sidewalks and feeder PUVs turn isolated stations into a complete door-to-door mobility network.",
+      fil: "Ang maayos na bangketa at feeder jeepney ang nagdurugtong sa tren at bus hanggang sa pintuan ng bahay."
+    }
+  },
+  {
+    visual: "🌍📈  Transport = ~30% Energy CO₂",
+    title: { en: "Transport's Role in Climate Change", fil: "Papel ng Transportasyon sa Climate Change" },
+    desc: {
+      en: "In the Philippines, road transport is one of the fastest-growing sources of greenhouse gases. Which shift cuts emissions fastest?",
+      fil: "Sa Pilipinas, isa ang road transport sa pinakamabilis lumaking source ng greenhouse gases. Alin ang pinakamabilis magpababa nito?"
+    },
+    opts: {
+      en: [
+        "Avoid unnecessary trips, Shift to public/active transport, and Improve vehicle tech (ASI)",
+        "Idling cars with aircon on",
+        "Building wider expressways into city centers"
+      ],
+      fil: [
+        "Avoid-Shift-Improve: lumipat sa public transport, bike/walk, at gumamit ng malinis na sasakyan",
+        "Mag-idle nang matagal habang naka-aircon",
+        "Magtayo ng mas maraming expressway sa gitna ng siyudad"
+      ]
+    },
+    correct: 0,
+    explain: {
+      en: "The global 'Avoid–Shift–Improve' framework shows that shifting riders to high-capacity transit and active travel delivers the biggest climate wins.",
+      fil: "Sa 'Avoid–Shift–Improve' framework, ang paglipat sa mass transit at active mobility ang may pinakamalaking bawas sa carbon emissions."
+    }
+  },
+  {
+    visual: "🧾🚌  Service Contracting",
+    title: { en: "Why 'Boundary System' Hurts Commuters", fil: "Bakit Nakakasama ang 'Boundary System'?" },
+    desc: {
+      en: "Under the old boundary system, drivers only earn after paying daily vehicle rent—causing dangerous racing and long terminal waits. What is the alternative?",
+      fil: "Sa lumang boundary system, nag-uunahan sa pasahero at nagbababad sa terminal ang mga sasakyan para kumita. Ano ang mas magandang sistema?"
+    },
+    opts: {
+      en: [
+        "Service Contracting—paying operators reliably per kilometer run on a schedule",
+        "Removing all bus stops",
+        "Doubling passenger fares at night"
+      ],
+      fil: [
+        "Service Contracting—pagbabayad sa operator per kilometer na tinakbo ayon sa schedule",
+        "Pagtanggal ng lahat ng bus stop",
+        "Pagdoble ng pamasahe sa gabi"
+      ]
+    },
+    correct: 0,
+    explain: {
+      en: "Service contracting rewards predictable, safe service rather than reckless street competition—and uses GPS logs like Parasol to verify kilometers run.",
+      fil: "Sa service contracting, ligtas at nasa oras ang biyahe dahil GPS-verified kilometers ang basehan ng kita."
+    }
+  },
+  {
+    visual: "♿👵  Curb-Level Boarding",
+    title: { en: "Universal Design Speeds Up Everyone", fil: "Universal Design: Mas Mabilis para sa Lahat" },
+    desc: {
+      en: "Low-floor buses and level boarding ramps are built for wheelchair users and seniors—but how do they help every other commuter?",
+      fil: "Ginawa ang low-floor bus at ramp para sa naka-wheelchair at senior—paano ito nakakatulong sa lahat ng iba pang pasahero?"
+    },
+    opts: {
+      en: [
+        "They cut stop dwell time in half so the whole bus trip finishes faster",
+        "They make the bus heavier so it goes slower",
+        "They only open at the last station"
+      ],
+      fil: [
+        "Pinapabilis nito nang doble ang sakay-baba kaya mas maagang nakakarating ang buong bus",
+        "Pinapabagal nito ang bus",
+        "Sa dulong station lang ito nagbubukas"
+      ]
+    },
+    correct: 0,
+    explain: {
+      en: "When everyone can step straight onboard without climbing steep stairs, dwell times drop and route reliability improves.",
+      fil: "Kapag pantay ang sahig ng bus, mabilis nakakasakay ang lahat—walang pila at walang aberya sa bawat kanto."
+    }
+  },
+  {
+    visual: "🏘️🚉  TOD vs. Sprawl",
+    title: { en: "Why Long Suburb Commutes Cost More", fil: "Presyo ng Malayong Suburban Sprawl" },
+    desc: {
+      en: "When affordable housing is built far from jobs and rail lines, families spend up to 30% of their income just on transport. What is the fix?",
+      fil: "Kapag malayo sa trabaho at tren ang pabahay, hanggang 30% ng kita ng pamilya ay napupunta sa pamasahe at gas. Ano ang solusyon?"
+    },
+    opts: {
+      en: [
+        "Transit-Oriented Development (TOD)—homes, schools, and shops within walking distance of stations",
+        "Building only luxury car-dependent subdivisions",
+        "Banning buses from residential areas"
+      ],
+      fil: [
+        "Transit-Oriented Development (TOD)—bahay, eskwela, at palengke na walking distance sa station",
+        "Puro car-dependent subdivisions lang",
+        "Pagbabawal ng bus sa mga barangay"
+      ]
+    },
+    correct: 0,
+    explain: {
+      en: "Good land-use planning shortens trip distances so families save money and cities emit far less carbon.",
+      fil: "Kapag malapit ang bahay sa transit at trabaho, mas malaki ang ipon ng pamilya at mas malinis ang hangin."
+    }
+  },
+  {
+    visual: "📦🛵  E-Cargo & Delivery",
+    title: { en: "Greening Last-Mile Deliveries", fil: "Malinis na Last-Mile Delivery" },
+    desc: {
+      en: "Online shopping brings thousands of delivery vans and motorcycles into city neighborhoods daily. How can cities cut their hidden costs?",
+      fil: "Libo-libong delivery van at motor ang pumapasok sa mga barangay araw-araw. Paano mababawasan ang hidden cost nito?"
+    },
+    opts: {
+      en: [
+        "Micro-consolidation hubs + electric cargo bikes/trikes for neighborhood drop-offs",
+        "Having every parcel delivered by a separate SUV",
+        "Blocking all sidewalks with delivery trucks"
+      ],
+      fil: [
+        "Neighborhood parcel hubs + electric cargo bikes/trikes para sa local delivery",
+        "Ihatid ang bawat parcel gamit ang hiwalay na SUV",
+        "Iparada ang delivery trucks sa bangketa"
+      ]
+    },
+    correct: 0,
+    explain: {
+      en: "Replacing diesel delivery vans on short neighborhood loops with electric cargo trikes cuts noise, double-parking, and soot.",
+      fil: "Ang electric cargo trike sa maliliit na kalye ay nagbabawas ng double-parking, ingay, at usok."
+    }
+  },
+  {
+    visual: "💳🚌  1-Tap Transfer",
+    title: { en: "The 'Transfer Penalty' in Public Transit", fil: "Ang 'Transfer Penalty' sa Lipat-Sakay" },
+    desc: {
+      en: "When commuters have to pay a brand-new base fare every time they transfer from bus to train, what happens?",
+      fil: "Kapag nagbabayad ulit ng panibagong minimum fare ang pasahero tuwing lilipat mula bus patungong tren, ano ang nangyayari?"
+    },
+    opts: {
+      en: [
+        "Low-income riders get penalized with higher total fares, pushing others toward cars",
+        "Commuters enjoy paying twice",
+        "Trains run faster"
+      ],
+      fil: [
+        "Mas napapamahal ang pamasahe ng commuters, kaya napipilitan ang iba na magkotse o motor",
+        "Masaya ang pasahero na magbayad nang dalawang beses",
+        "Mas bumibilis ang tren"
+      ]
+    },
+    correct: 0,
+    explain: {
+      en: "Integrated fare systems treat bus + train as one connected journey, making public transit affordable and competitive.",
+      fil: "Sa integrated fare, parang iisang biyahe lang ang bus at tren—mas abot-kaya para sa lahat."
+    }
+  },
+  {
+    visual: "🚦🚌  Transit Signal Priority",
+    title: { en: "Smart Traffic Lights That Count People", fil: "Traffic Light na Nagbibilang ng Tao" },
+    desc: {
+      en: "Transit Signal Priority holds a green light 10 seconds longer when a GPS-tracked bus approaches. Why is that fair?",
+      fil: "Pinapahaba nang 10 segundo ang green light kapag may paparating na bus. Bakit ito makatarungan?"
+    },
+    opts: {
+      en: [
+        "Moving 50 bus riders saves 50× more person-minutes than holding the light for 1 solo driver",
+        "Buses are painted brighter colors",
+        "It turns off all traffic lights at night"
+      ],
+      fil: [
+        "Ang pagpapadaan sa 50 pasahero ng bus ay nakakatipid ng 50× mas maraming oras kaysa 1 solo car driver",
+        "Mas makulay ang pintura ng bus",
+        "Pinapatay nito ang ilaw sa gabi"
+      ]
+    },
+    correct: 0,
+    explain: {
+      en: "Measuring 'person-throughput' instead of 'vehicle-throughput' flips traffic engineering in favor of everyday commuters.",
+      fil: "Kapag tao (at hindi kotse) ang binibilang sa kalsada, mas nagiging patas at mabilis ang biyahe ng nakararami."
+    }
+  },
+  {
+    visual: "🌳 Mangrove  🆚  Land Forest",
+    title: { en: "Why Philippine Mangroves Are Carbon Superstars", fil: "Bakit Carbon Superstar ang Bakawan (Mangroves)?" },
+    desc: {
+      en: "Transit carbon credits often fund coastal mangrove restoration in the Philippines. How much carbon can mangroves store per hectare?",
+      fil: "Madalas pondohan ng carbon credits ang pagtatanim ng bakawan (mangroves). Gaano karaming carbon ang kayang itago nito?"
+    },
+    opts: {
+      en: [
+        "Up to 3×–4× more carbon than upland tropical forests—plus storm-surge protection",
+        "Zero carbon because they grow in saltwater",
+        "Less than a concrete parking lot"
+      ],
+      fil: [
+        "Hanggang 3×–4× na mas maraming carbon kaysa sa karaniwang gubat—at panangga pa sa storm surge",
+        "Zero carbon dahil nasa tubig-alat",
+        "Mas kaunti kaysa sa parking lot"
+      ]
+    },
+    correct: 0,
+    explain: {
+      en: "Blue-carbon mangroves lock carbon deep in coastal mud while shielding towns from typhoons and flooding.",
+      fil: "Iniimbak ng bakawan ang carbon sa ilalim ng putik habang pinoprotektahan ang mga baybaying bayan sa bagyo."
+    }
+  },
+  {
+    visual: "📊📱  Open Mobility Data",
+    title: { en: "Why Crowdsourced Transit Data Matters", fil: "Bakit Mahalaga ang Open Transit Data?" },
+    desc: {
+      en: "When commuters and operators share anonymized route, speed, and boarding data (like GTFS & Parasol logs), who wins?",
+      fil: "Kapag nagbabahagi ang commuters at operators ng ruta, bilis, at pasahero data (tulad ng GTFS at Parasol), sino ang panalo?"
+    },
+    opts: {
+      en: [
+        "Planners spot unserved corridors, riders get accurate arrival times, and co-ops prove carbon cuts",
+        "Only smartphone manufacturers",
+        "Nobody, because maps never change"
+      ],
+      fil: [
+        "Nakikita ng planners ang kulang sa ruta, alam ng riders ang dating ng bus, at may patunay ang co-ops sa carbon cuts",
+        "Mga phone manufacturer lang",
+        "Wala, dahil hindi nagbabago ang ruta"
+      ]
+    },
+    correct: 0,
+    explain: {
+      en: "Open data turns everyday commuter trips into scientific evidence for better bus routes, safer streets, and climate funding.",
+      fil: "Ginagawang ebidensya ng open data ang bawat biyahe para sa mas maayos na ruta, ligtas na kalsada, at climate funding."
+    }
+  },
+  {
+    visual: "🚑🚒  Emergency Lane Access",
+    title: { en: "How Car Gridlock Delays Ambulances", fil: "Paano Naaantala ng Gridlock ang Ambulansya?" },
+    desc: {
+      en: "During severe private-car gridlock, emergency ambulances and fire trucks lose precious minutes. How do busways and lower car volumes help?",
+      fil: "Kapag barado sa private cars ang kalsada, naaantala ang ambulansya at bumbero. Paano nakakatulong ang busway at bawas-kotse?"
+    },
+    opts: {
+      en: [
+        "Clear transit corridors double as fast emergency lanes when every second saves a life",
+        "Ambulances can fly over buildings",
+        "Gridlock makes sirens louder"
+      ],
+      fil: [
+        "Nagagamit na mabilisang daanan ng ambulansya ang maluwag na transit lane kapag kritikal ang bawat segundo",
+        "Lumilipad ang ambulansya",
+        "Mas lumalakas ang sirena sa traffic"
+      ]
+    },
+    correct: 0,
+    explain: {
+      en: "Unclogging streets by shifting solo drivers to transit literally saves lives during medical and fire emergencies.",
+      fil: "Ang pagbawas ng private cars sa kalsada ay nagliligtas ng buhay dahil nakakadaan agad ang ambulansya."
+    }
+  },
+  {
+    visual: "🪙⚖️  Double Counting Check",
+    title: { en: "What Makes a Game carbon point 'High-Integrity'?", fil: "Paano Nagiging 'High-Integrity' ang Game carbon point?" },
+    desc: {
+      en: "For a transit carbon credit to be trusted worldwide, what rule must it pass?",
+      fil: "Para pagkatiwalaan sa buong mundo ang isang transit carbon credit, anong patakaran ang dapat nitong ipasa?"
+    },
+    opts: {
+      en: [
+        "Additionality & No Double Counting—emissions cuts must be real, verified, and claimed only once",
+        "Printing the certificate on gold paper",
+        "Guessing the number of passengers without counting"
+      ],
+      fil: [
+        "Additionality at No Double Counting—totoo, verified, at isang beses lang puwedeng i-claim ang carbon cut",
+        "I-print sa gold paper ang certificate",
+        "Hulaan lang ang bilang ng pasahero"
+      ]
+    },
+    correct: 0,
+    explain: {
+      en: "High-integrity MRV ensures every credit represents a genuine, newly avoided ton of CO₂—protecting both the climate and local transit operators.",
+      fil: "Sinisiguro ng high-integrity MRV na totoo at hindi doble ang bawat toneladang CO₂ na binabawas."
+    }
+  },
+  {
+    visual: "🤝🇵🇭  Commuter Power",
+    title: { en: "Your Everyday Choice Moves the City", fil: "Ang Araw-araw Mong Biyahe ang Nagpapagalaw sa Siyudad" },
+    desc: {
+      en: "Every time you walk, bike, or ride a bus or jeepney instead of a solo car, what invisible price tag do you erase?",
+      fil: "Sa tuwing naglalakad ka, nagbibisikleta, o sumasakay sa bus at jeep imbes na mag-solo car, anong hidden price tag ang nabubura mo?"
+    },
+    opts: {
+      en: [
+        "Lower smog, less road congestion, cooler streets, and verified carbon savings for your city",
+        "Zero impact until the year 2050",
+        "More parking shortages"
+      ],
+      fil: [
+        "Mas malinis na hangin, mas maluwag na kalsada, mas preskong siyudad, at verified carbon savings",
+        "Wala pang epekto hanggang 2050",
+        "Mas maraming kakulangan sa parking"
+      ]
+    },
+    correct: 0,
+    explain: {
+      en: "Individual commutes add up to millions of daily trips—when citizens and cities choose people-first mobility, everyone breathes easier.",
+      fil: "Kapag pinagsama-sama ang milyon-milyong biyahe natin araw-araw, ang pagpili sa people-first mobility ay nagpapaginhawa sa buong bayan."
+    }
+  }
+];
+
+const I18N = {
+  en: {
+    hdrTag: "🔍 HIDDEN PRICE TAG",
+    scoreFmt: (s, tot) => `${s} / ${tot}`,
+    bestFmt: (b, tot) => `Best: ${b}/${tot}`,
+    startTitle: "The Hidden Price Tag",
+    startSub: "Uncover the true social, health & climate cost of how our cities move",
+    purposeHtml: `
+      <b>🎯 Purpose of This Game:</b><br>
+      Every trip has a sticker price (like fuel or fare) and a <b>hidden price tag</b>—smog, asthma bills, lost hours in traffic, urban heat, and carbon emissions.<br><br>
+      <b>🔍 How It Works:</b><br>
+      • Each round draws <b>5 random street clues</b> from a <b>30-question bank</b>.<br>
+      • Discover how public transport, walking, cycling, and 1Hz GPS verification (MRV) erase those hidden costs and unlock climate finance for cleaner fleets!
+    `,
+    startBtn: "▶ Start 5-Clue Investigation",
+    modalPurposeTitle: "🎯 Purpose: The Hidden Price Tag",
+    resumeBtn: "▶ Back to Question",
+    nextClue: "Next Street Clue →",
+    seeCert: "See Your Commuter Carbon Certificate →",
+    endTitle: "Commuter Carbon Certificate",
+    finalMsg: (s, tot, b) => `You scored ${s}/${tot} (All-Time Best: ${b}/${tot}) as an Externality Detective!`,
+    certHtml: (s, tot) => `
+      <div style="color:#34d399;font-weight:800;font-size:11.5px;letter-spacing:0.05em;">STPH PARASOL VERIFIED MRV</div>
+      <div style="font-size:15.5px;font-weight:800;margin:4px 0;">45 Passengers × 1 Bus Trip (${s}/${tot} Clues Solved)</div>
+      <div>• Private Cars Replaced: <b>~35 single-occupant cars</b></div>
+      <div>• Combined Trip CO₂ Avoided: <b>~18.9 kg CO₂e</b></div>
+      <div>• Bundled Game Carbon Points Value: <b>Finances clean PUVs &amp; safer streets</b></div>
+    `,
+    playAgain: "🎲 Play 5 New Clues"
+  },
+  fil: {
+    hdrTag: "🔍 HIDDEN PRICE TAG",
+    scoreFmt: (s, tot) => `${s} / ${tot}`,
+    bestFmt: (b, tot) => `Best: ${b}/${tot}`,
+    startTitle: "The Hidden Price Tag",
+    startSub: "Tuklasin ang totoong presyo sa kalusugan, oras, at klima ng bawat biyahe",
+    purposeHtml: `
+      <b>🎯 Layunin ng Larong Ito:</b><br>
+      Bawat biyahe ay may nakikitang presyo (gaya ng gasolina o pamasahe) at may <b>hidden price tag</b>—usok, gastos sa ospital, nasayang na oras sa traffic, sobrang init, at carbon emissions.<br><br>
+      <b>🔍 Paano Maglaro:</b><br>
+      • Bawat laro ay pumipili ng <b>5 random street clues</b> mula sa <b>30-question bank</b>.<br>
+      • Alamin kung paano binubura ng public transport, paglalakad, pagbibisikleta, at 1Hz GPS telemetry (MRV) ang mga hidden cost na ito para pondohan ang mas malinis na sasakyan!
+    `,
+    startBtn: "▶ Simulan ang 5-Clue Investigation",
+    modalPurposeTitle: "🎯 Layunin: The Hidden Price Tag",
+    resumeBtn: "▶ Balik sa Tanong",
+    nextClue: "Susunod na Clue →",
+    seeCert: "Tingnan ang Carbon Certificate →",
+    endTitle: "Commuter Carbon Certificate",
+    finalMsg: (s, tot, b) => `Naka-score ka ng ${s}/${tot} (All-Time Best: ${b}/${tot}) bilang Externality Detective!`,
+    certHtml: (s, tot) => `
+      <div style="color:#34d399;font-weight:800;font-size:11.5px;letter-spacing:0.05em;">STPH PARASOL VERIFIED MRV</div>
+      <div style="font-size:15.5px;font-weight:800;margin:4px 0;">45 Pasahero × 1 Bus Trip (${s}/${tot} Clues Nasagot)</div>
+      <div>• Kotse na Napalitan: <b>~35 single-occupant private cars</b></div>
+      <div>• CO₂ na Naiwasan sa Biyahe: <b>~18.9 kg CO₂e</b></div>
+      <div>• Halaga ng Bundled Credits: <b>Pondo para sa malinis na PUV at ligtas na kalsada</b></div>
+    `,
+    playAgain: "🎲 Maglaro Ulit (5 Bagong Clues)"
+  }
+};
+
+const STPHBest = {
+  get(key) {
+    try {
+      const v = parseFloat(localStorage.getItem('stph.best.' + key));
+      return Number.isFinite(v) ? v : 0;
+    } catch (e) { return 0; }
+  },
+  update(key, val) {
+    const num = Number(val) || 0;
+    const prev = this.get(key);
+    if (num > prev) {
+      try { localStorage.setItem('stph.best.' + key, String(num)); } catch (e) {}
+      return num;
+    }
+    return prev;
+  }
+};
+
+let lang = "en";
+let sessionQuestions = [];
+let idx = 0;
+let score = 0;
+let answered = false;
+let pickedIdx = -1;
+
+function pickFiveRandomQuestions() {
+  const pool = [...QUESTION_BANK];
+  for (let i = pool.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [pool[i], pool[j]] = [pool[j], pool[i]];
+  }
+  return pool.slice(0, CARDS_PER_ROUND);
+}
+
+function toggleLang() {
+  lang = lang === "en" ? "fil" : "en";
+  applyLanguage();
+  if (sessionQuestions.length > 0 && idx < sessionQuestions.length) {
+    render(true);
+  } else if (!document.getElementById('endArea').classList.contains('hidden')) {
+    showEndScreen();
+  }
+}
+
+function applyLanguage() {
+  const t = I18N[lang];
+  document.getElementById('langBtn').textContent = lang === "en" ? "EN / FIL" : "FIL / EN";
+  document.getElementById('hdrTag').textContent = t.hdrTag;
+  document.getElementById('scoreTxt').textContent = t.scoreFmt(score, CARDS_PER_ROUND);
+  document.getElementById('bestScoreTxt').textContent = t.bestFmt(STPHBest.get('hidden_price_tag'), CARDS_PER_ROUND);
+  document.getElementById('startTitle').textContent = t.startTitle;
+  document.getElementById('startSub').textContent = t.startSub;
+  document.getElementById('purposeContent').innerHTML = t.purposeHtml;
+  document.getElementById('startBtn').textContent = t.startBtn;
+  document.getElementById('modalPurposeTitle').textContent = t.modalPurposeTitle;
+  document.getElementById('modalPurposeBody').innerHTML = t.purposeHtml;
+  document.getElementById('resumeBtn').textContent = t.resumeBtn;
+  document.getElementById('playAgainBtn').textContent = t.playAgain;
+}
+
+function openPurposeModal() {
+  applyLanguage();
+  document.getElementById('purposeModal').classList.remove('hidden');
+}
+
+function closePurposeModal() {
+  document.getElementById('purposeModal').classList.add('hidden');
+}
+
+function startQuiz() {
+  document.getElementById('startScreen').classList.add('hidden');
+  restart();
+}
+
+function render(preserveState = false) {
+  const t = I18N[lang];
+  if (!preserveState) {
+    answered = false;
+    pickedIdx = -1;
+  }
+  const q = sessionQuestions[idx];
+  document.getElementById('prog').style.width = ((idx + 1) / CARDS_PER_ROUND * 100) + '%';
+  document.getElementById('visual').textContent = q.visual;
+  document.getElementById('qTitle').textContent = `${idx + 1}/${CARDS_PER_ROUND}. ${q.title[lang]}`;
+  document.getElementById('qDesc').textContent = q.desc[lang];
+
+  const optsEl = document.getElementById('options');
+  optsEl.innerHTML = '';
+  q.opts[lang].forEach((txt, i) => {
+    const b = document.createElement('button');
+    b.className = 'opt';
+    b.textContent = txt;
+    if (answered) {
+      if (i === q.correct) b.classList.add('correct');
+      else if (i === pickedIdx) b.classList.add('wrong');
+    }
+    b.onclick = () => pick(i, b);
+    optsEl.appendChild(b);
+  });
+
+  const ex = document.getElementById('explainBox');
+  const nb = document.getElementById('nextBtn');
+  if (answered) {
+    ex.textContent = q.explain[lang];
+    ex.classList.remove('hidden');
+    nb.textContent = idx === CARDS_PER_ROUND - 1 ? t.seeCert : t.nextClue;
+    nb.classList.remove('hidden');
+  } else {
+    ex.classList.add('hidden');
+    nb.classList.add('hidden');
+  }
+}
+
+function pick(i, btn) {
+  if (answered) return;
+  answered = true;
+  pickedIdx = i;
+  const t = I18N[lang];
+  const q = sessionQuestions[idx];
+  const all = document.querySelectorAll('.opt');
+  if (i === q.correct) {
+    btn.classList.add('correct');
+    score++;
+    document.getElementById('scoreTxt').textContent = t.scoreFmt(score, CARDS_PER_ROUND);
+    const b = STPHBest.update('hidden_price_tag', score);
+    document.getElementById('bestScoreTxt').textContent = t.bestFmt(b, CARDS_PER_ROUND);
+  } else {
+    btn.classList.add('wrong');
+    all[q.correct].classList.add('correct');
+  }
+  const ex = document.getElementById('explainBox');
+  ex.textContent = q.explain[lang];
+  ex.classList.remove('hidden');
+  const nb = document.getElementById('nextBtn');
+  nb.textContent = idx === CARDS_PER_ROUND - 1 ? t.seeCert : t.nextClue;
+  nb.classList.remove('hidden');
+}
+
+window.getShareSummary = function() {
+  return `🔍 The Hidden Price Tag (SafeTravelPH): Scored ${score}/${CARDS_PER_ROUND} uncovering the hidden social & climate costs of daily commuting! #SafeTravelPH #BiyaheGames`;
+};
+
+function toggleLastClueView(showCert) {
+  const quiz = document.getElementById('quizArea');
+  const end = document.getElementById('endArea');
+  const nb = document.getElementById('nextBtn');
+  if (showCert) {
+    quiz.classList.add('hidden');
+    end.classList.remove('hidden');
+    nb.onclick = nextQ;
+  } else {
+    end.classList.add('hidden');
+    quiz.classList.remove('hidden');
+    nb.textContent = lang === 'fil' ? '📊 Balik sa Certificate' : '📊 Back to Certificate';
+    nb.classList.remove('hidden');
+    nb.onclick = () => toggleLastClueView(true);
+  }
+}
+
+function showEndScreen() {
+  const t = I18N[lang];
+  document.getElementById('quizArea').classList.add('hidden');
+  document.getElementById('endArea').classList.remove('hidden');
+  const bFinal = STPHBest.update('hidden_price_tag', score);
+  document.getElementById('endTitle').textContent = t.endTitle;
+  document.getElementById('finalMsg').textContent = t.finalMsg(score, CARDS_PER_ROUND, bFinal);
+  document.getElementById('certCard').innerHTML = t.certHtml(score, CARDS_PER_ROUND);
+}
+
+function nextQ() {
+  idx++;
+  if (idx < CARDS_PER_ROUND) {
+    render(false);
+  } else {
+    showEndScreen();
+  }
+}
+
+function restart() {
+  sessionQuestions = pickFiveRandomQuestions();
+  idx = 0;
+  score = 0;
+  answered = false;
+  pickedIdx = -1;
+  applyLanguage();
+  document.getElementById('endArea').classList.add('hidden');
+  document.getElementById('quizArea').classList.remove('hidden');
+  document.getElementById('nextBtn').onclick = nextQ;
+  render(false);
+}
+
+sessionQuestions = pickFiveRandomQuestions();
+applyLanguage();
+render(false);
+
+const STPHShare = {
+  url: "https://safetravelph.org/virtual-games",
+  toast(msg) {
+    let el = document.getElementById("stphShareToast");
+    if (!el) {
+      el = document.createElement("div");
+      el.id = "stphShareToast";
+      el.style.cssText = "position:fixed;left:50%;bottom:22px;transform:translateX(-50%);background:#0B3B96;color:#fff;border:1.5px solid #F8D01E;padding:9px 16px;border-radius:999px;font:700 12px system-ui,sans-serif;z-index:9999;box-shadow:0 8px 24px rgba(0,0,0,0.45);transition:opacity 0.2s;";
+      document.body.appendChild(el);
+    }
+    el.textContent = msg;
+    el.style.opacity = "1";
+    clearTimeout(el._t);
+    el._t = setTimeout(() => { el.style.opacity = "0"; }, 2200);
+  },
+  shareScreenshot(customText) {
+    const text = customText || (typeof window.getShareSummary === "function" ? window.getShareSummary() : "Check out my SafeTravelPH Biyahe Games score! #SafeTravelPH #BiyaheGames");
+    if (window.ParasolShare && typeof window.ParasolShare.shareResultWithScreenshot === "function") {
+      window.ParasolShare.shareResultWithScreenshot(text, this.url);
+    } else if (navigator.share) {
+      navigator.share({ title: "SafeTravelPH Biyahe Games", text: text, url: this.url }).catch(() => {});
+    } else {
+      this.copyLink(text);
+      this.toast("Browser mode: Score & link copied!");
+    }
+  },
+  copyLink(customText) {
+    const text = customText || (typeof window.getShareSummary === "function" ? window.getShareSummary() : "Play SafeTravelPH Biyahe Games!");
+    const payload = `${text}\n${this.url}`;
+    if (window.ParasolShare && typeof window.ParasolShare.copyLink === "function") {
+      window.ParasolShare.copyLink(this.url, text);
+      this.toast("🔗 Link & score copied!");
+      return;
+    }
+    const done = (ok) => this.toast(ok ? "🔗 Link & score copied!" : "Copy failed — screenshot this screen!");
+    if (navigator.clipboard && window.isSecureContext) {
+      navigator.clipboard.writeText(payload).then(() => done(true), () => this._legacyCopy(payload, done));
+    } else {
+      this._legacyCopy(payload, done);
+    }
+  },
+  _legacyCopy(text, done) {
+    try {
+      const ta = document.createElement("textarea");
+      ta.value = text;
+      ta.style.position = "fixed";
+      ta.style.opacity = "0";
+      document.body.appendChild(ta);
+      ta.select();
+      const ok = document.execCommand("copy");
+      ta.remove();
+      done(ok);
+    } catch (e) { done(false); }
+  }
+};
+</script>
+</body>
+</html>
