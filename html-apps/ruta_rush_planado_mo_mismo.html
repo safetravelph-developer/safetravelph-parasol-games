@@ -56,7 +56,7 @@
     letter-spacing: -0.02em;
     line-height: 1.15;
   }
-  .title-wrap h1 span { color: var(--gold); }
+  .title-wrap h1 span { color: var(--gold); display: block; }
   .subtitle { font-size: 11px; color: var(--muted); }
   .top-btns { display: flex; gap: 4px; flex-shrink: 0; }
   .pill-btn {
@@ -538,7 +538,7 @@
 <div id="app">
   <header>
     <div class="title-wrap">
-      <h1>🗺️ Ruta Rush: <span>Planado Mo Mismo</span></h1>
+      <h1>🗺️ Ruta Rush <span>Planado Mo Mismo</span></h1>
       <div class="subtitle" id="subTitle">10 Philippine Metros & Cities • 35-Pax Bus Planner</div>
     </div>
     <div class="top-btns">
@@ -935,18 +935,24 @@ const I18N = {
     qSwitchSub: "Assuming PT will be faster than your current private mode.",
     instHtml: `
       <div class="report-box">
-        <b>1. Choose Any of the 10 Philippine Metros &amp; Cities:</b><br>
-        • Switch between <b>Metro Baguio, Iloilo, CDO, Davao, Cebu, Ilocos Norte, Greater Capital Region, Metro Naga, Metro Bacolod, or Puerto Princesa City</b>.<br><br>
-        <b>2. Dynamic Mode Share &amp; Frequency Elasticity:</b><br>
-        • <b>Low Frequency = Rider Defection:</b> At only a few trips/hr, long waits drive existing PT commuters away to private cars/motorcycles.<br>
-        • <b>≥ {F} Trips/Hr "Turn-Up-And-Go" Threshold:</b> Pushing corridor frequency to <b>{F}+ trips/hr</b> (a bus about every {GAP} min, via single or overlapping routes) unlocks a major <b>private-to-PT mode shift</b>! This comes from your survey answer: a <b>{W}-min average wait</b> means a bus about every {GAP} min.<br><br>
+        <b>1. Choose a Philippine Metro or City (10 Maps):</b><br>
+        • Plan bus networks for <b>Metro Baguio, Iloilo, CDO, Davao, Cebu, Ilocos Norte, Greater Capital Region, Metro Naga, Metro Bacolod, or Puerto Princesa City</b>.<br>
+        • Pick <b>3, 5, 8, 13, or 21 routes</b>. Every city uses a seeded daily map (📅) or a fresh random map (🎲).<br><br>
+        <b>2. Read Demand With the Map Layers:</b><br>
+        • <b>Population &amp; PT Share:</b> Yellow → red shows population density; blue shows live public transport share by zone.<br>
+        • <b>🔀 Top OD (Interactive):</b> Tap any hex zone (A–Z) to view color-coded desire lines showing the <b>% of outgoing trips</b> going to every destination (blue = low %, yellow/orange/red = high %). Tap the same hex again to clear.<br>
+        • <b>📊 Matrix &amp; 🛣️ Streets:</b> Open <b>Matrix</b> to inspect <b>all bidirectional zone pairs</b> (generated for gameplay only, not actual survey data). Toggle <b>Streets</b> to see combined trips/hr per corridor (green ≥ {F}/hr).<br><br>
         <b>3. Draw Your 35-Pax Bus Routes (A–Z):</b><br>
-        • Pick <b>3, 5, 8, 13, or 21 routes</b> (35-pax buses). Tap or drag across adjacent hex zones (up to 8 stops) and overlap trunk corridors.<br>
-        • Each route has its own capacity (35 seats per bus, both directions): when a route is overcrowded, riders are turned away. A <b>transfer</b> costs extra time and a second ₱16 fare.<br><br>
-        <b>4. How You Are Scored (0–100):</b><br>
-        • Your routes are compared with the <b>planner's benchmark</b>: the best network a seasoned planner could build with the <b>same number of routes, on this same map, inside the same subsidy pot</b>. It is computed for you in the background and shown under the scoreboard as a ceiling (e.g. 5 routes can only carry so many residents in a big city). Matching it earns about 95; beating it earns more.<br>
-        • <b>Riders (75 pts):</b> existing PT riders you keep (40) and car/motorcycle users you shift (35), against the benchmark. <b>Coverage (10 pts):</b> zones your routes reach.<br>
-        • <b>Budget (up to 15 pts):</b> 8 for staying inside your <b>Subsidy Pot</b> (1 paracoin per 1,000 residents), plus up to 7 for cost-effectiveness: high <b>farebox recovery</b> while still carrying benchmark-level riders. Saving subsidy by carrying few people earns nothing. Going over the pot costs points. Reach <b>DOTr Level (95–100)</b>!
+        • Switch back to <b>Population</b> or <b>PT Share</b> to draw. Tap or drag across adjacent hexes (up to 8 stops per route). Overlap routes on busy corridors to stack frequencies.<br>
+        • Each bus holds <b>35 passengers</b> (both directions). Overcrowded routes turn riders away, and transfers add extra wait/walk time plus a second ₱16 fare.<br><br>
+        <b>4. Hit the ≥ {F} Trips/Hr Threshold:</b><br>
+        • <b>Too Few Trips = Defection:</b> Long waits push existing PT commuters toward private cars or motorcycles.<br>
+        • <b>Turn-Up-And-Go ({F}+ trips/hr):</b> Running a bus about every <b>{GAP} min</b> (from your survey's <b>{W}-min average wait</b>) unlocks a major <b>private-to-PT mode shift</b>!<br><br>
+        <b>5. How You Are Scored (0–100):</b><br>
+        • Your network is compared against the <b>planner's benchmark</b>—the best plan possible with the same route count, map, and subsidy pot. The ceiling appears below the scoreboard.<br>
+        • <b>Riders (75 pts):</b> Retained PT riders (40) + shifted car/moto riders (35) vs. benchmark.<br>
+        • <b>Coverage (10 pts):</b> Distinct zones served by your routes.<br>
+        • <b>Budget (up to 15 pts):</b> 8 pts for staying within your <b>Subsidy Pot</b> (1 paracoin / 1,000 residents) + up to 7 pts for strong <b>farebox recovery</b> at benchmark ridership. Overspending reduces your score. Aim for <b>DOTr Level (95–100)</b>!
       </div>
     `
   },
@@ -970,18 +976,24 @@ const I18N = {
     qSwitchSub: "Ipagpalagay na mas mabilis ang PT kaysa sa private mode mo ngayon.",
     instHtml: `
       <div class="report-box">
-        <b>1. Pumili sa 10 Metro at Lungsod sa Pilipinas:</b><br>
-        • Puwedeng magplano sa <b>Metro Baguio, Iloilo, CDO, Davao, Cebu, Ilocos Norte, Greater Capital Region, Metro Naga, Metro Bacolod, o Puerto Princesa City</b>.<br><br>
-        <b>2. Dynamic Mode Share at Frequency Threshold:</b><br>
-        • <b>Mababang Frequency = Lipat sa Private Mode:</b> Kapag ilang trips/hr lang ang bus, naiinip ang mga pasahero at lumilipat sa kotse, motor, o TNVS.<br>
-        • <b>≥ {F} Trips/Hr "Turn-Up-And-Go" Threshold:</b> Kapag umabot sa <b>{F}+ trips/hr</b> (bus halos kada {GAP} min, solo o pinagsamang ruta), lumilipat sa PT ang malaking bahagi ng private riders! Galing ito sa sagot mo sa survey: ang <b>{W} min na average na paghihintay</b> ay bus halos kada {GAP} min.<br><br>
+        <b>1. Pumili ng Metro o Lungsod (10 Mapa):</b><br>
+        • Magplano ng bus network sa <b>Metro Baguio, Iloilo, CDO, Davao, Cebu, Ilocos Norte, Greater Capital Region, Metro Naga, Metro Bacolod, o Puerto Princesa City</b>.<br>
+        • Pumili ng <b>3, 5, 8, 13, o 21 ruta</b>. May daily map (📅) at random map (🎲).<br><br>
+        <b>2. Basahin ang Demand Gamit ang Map Layers:</b><br>
+        • <b>Population at PT Share:</b> Dilaw → pula ang dami ng tao; asul ang live public transport share ng bawat zone.<br>
+        • <b>🔀 Top OD (Interactive):</b> I-tap ang alinmang hex (A–Z) para makita ang kulay ng desire lines ayon sa <b>% ng biyahe</b> papunta sa bawat destinasyon (asul = mababa %, dilaw/kahel/pula = mataas %). I-tap ulit ang parehong hex para i-clear.<br>
+        • <b>📊 Matrix at 🛣️ Streets:</b> Buksan ang <b>Matrix</b> para makita ang <b>lahat ng zone pairs</b> (para sa laro lamang, hindi aktwal na survey data). I-toggle ang <b>Streets</b> para makita ang pinagsamang trips/hr bawat corridor (berde ≥ {F}/hr).<br><br>
         <b>3. Iguhit ang mga Ruta ng 35-Pax Bus (A–Z):</b><br>
-        • Pumili ng <b>3, 5, 8, 13, o 21 ruta</b> (35-pax bus). I-drag ang magkadikit na hex (hanggang 8 hintuan) at pagsamahin sa trunk corridors.<br>
-        • Bawat ruta ay may sariling kapasidad (35 upuan kada bus, dalawang direksyon): kapag siksikan ang ruta, may mga pasaherong hindi nakakasakay. Ang <b>transfer</b> ay may dagdag na oras at pangalawang ₱16 na pamasahe.<br><br>
-        <b>4. Paano Ka Pinupuntusan (0–100):</b><br>
-        • Ikinukumpara ang mga ruta mo sa <b>benchmark ng planner</b>: ang pinakamagandang network na kayang buuin ng isang bihasang planner na may <b>parehong bilang ng ruta, sa parehong mapa, at sa parehong subsidy pot</b>. Kinukwenta ito sa background at ipinapakita sa ilalim ng scoreboard bilang kisame (halimbawa, ang 5 ruta ay may hangganan sa dami ng residenteng kaya nilang sakyan sa malaking lungsod). Kapag naabot mo ito, mga 95 ang puntos; kapag nalampasan, mas mataas pa.<br>
-        • <b>Pasahero (75 pts):</b> mga existing PT rider na napanatili mo (40) at mga naka-kotse/motor na nailipat mo (35), kumpara sa benchmark. <b>Coverage (10 pts):</b> mga zone na naaabot ng ruta mo.<br>
-        • <b>Budget (hanggang 15 pts):</b> 8 kapag hindi lumampas sa <b>Subsidy Pot</b> (1 paracoin kada 1,000 residente), dagdag na hanggang 7 para sa cost-effectiveness: mataas na <b>farebox recovery</b> habang benchmark-level pa rin ang pasahero. Walang puntos kung nagtipid ka pero kaunti ang sakay. May bawas kapag lumampas sa pot. Umabot sa <b>DOTr Level (95–100)</b>!
+        • Bumalik sa <b>Population</b> o <b>PT Share</b> para gumuhit. I-tap o i-drag ang magkadikit na hex (hanggang 8 hintuan). Pagsamahin ang ruta sa abalang corridors para tumaas ang frequency.<br>
+        • Kasya ang <b>35 pasahero</b> bawat bus (dalawang direksyon). Kapag siksikan, may mga pasaherong hindi nakakasakay, at ang transfer ay may dagdag na oras at pangalawang ₱16 na pamasahe.<br><br>
+        <b>4. Abutin ang ≥ {F} Trips/Hr Threshold:</b><br>
+        • <b>Kulang ang Biyahe = Lipat sa Private Mode:</b> Naiinip ang mga pasahero sa matagal na paghihintay.<br>
+        • <b>Turn-Up-And-Go ({F}+ trips/hr):</b> Kapag may bus halos kada <b>{GAP} min</b> (mula sa <b>{W}-min average wait</b> mo sa survey), mas maraming naka-kotse/motor ang lumilipat sa PT!<br><br>
+        <b>5. Paano Ka Pinupuntusan (0–100):</b><br>
+        • Ikinukumpara ang network mo sa <b>benchmark ng planner</b>—ang pinakamahusay na plano para sa parehong bilang ng ruta, mapa, at subsidy pot. Makikita ang kisame sa ilalim ng scoreboard.<br>
+        • <b>Pasahero (75 pts):</b> Napanatiling PT riders (40) + nailipat na car/moto riders (35) kumpara sa benchmark.<br>
+        • <b>Coverage (10 pts):</b> Mga zone na naaabot ng ruta mo.<br>
+        • <b>Budget (hanggang 15 pts):</b> 8 pts kapag hindi lumampas sa <b>Subsidy Pot</b> (1 paracoin / 1,000 residente) + hanggang 7 pts para sa mataas na <b>farebox recovery</b> habang abot ang benchmark ridership. May bawas kapag lumampas sa pot. Umabot sa <b>DOTr Level (95–100)</b>!
       </div>
     `
   }
