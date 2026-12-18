@@ -906,12 +906,12 @@ const ROUTE_COLORS = [
 ];
 
 const SCORE_TIERS = [
-  { min: 95, label: "DOTr level" },
-  { min: 85, label: "LTFRB Boss Level" },
-  { min: 75, label: "EDSA Hero" },
-  { min: 55, label: "City Planner" },
-  { min: 35, label: "Planner-in-Training" },
-  { min: 0,  label: "You Need To Commute More, Mamser" }
+  { min: 95, minPnrft: 55, label: "DOTr level", fallback: "Master Corridor Specialist" },
+  { min: 85, minPnrft: 40, label: "LTFRB Boss Level", fallback: "Senior Corridor Specialist" },
+  { min: 75, minPnrft: 25, label: "EDSA Hero", fallback: "Corridor Specialist" },
+  { min: 55, minPnrft: 0,  label: "City Planner", fallback: "City Planner" },
+  { min: 35, minPnrft: 0,  label: "Planner-in-Training", fallback: "Planner-in-Training" },
+  { min: 0,  minPnrft: 0,  label: "You Need To Commute More, Mamser", fallback: "You Need To Commute More, Mamser" }
 ];
 
 const I18N = {
@@ -1325,8 +1325,27 @@ class RutaRushSim {
       new Set(rt.hexes).forEach(h => hexRouteCounts[h]++);
     });
 
+    // People Near Frequent Transit (PNRFT): % of residents in hexes served by frequent corridors
+    // (combined route frequency at the zone >= survey THRESHOLD_FREQ) weighted by non-overcrowded service.
+    const hexBestFreq = new Array(N).fill(0);
+    const hexMaxRatio = new Array(N).fill(0);
+    activeRoutes.forEach((rt, ri) => {
+      const capRatio = routeRatio[ri] != null ? routeRatio[ri] : 1;
+      new Set(rt.hexes).forEach(h => {
+        hexBestFreq[h] += rt.freq;
+        if (capRatio > hexMaxRatio[h]) hexMaxRatio[h] = capRatio;
+      });
+    });
+    let freqPop = 0;
+    this.zones.forEach((z, idx) => {
+      if (hexBestFreq[idx] >= THRESHOLD_FREQ) {
+        freqPop += z.pop * Math.min(1, hexMaxRatio[idx]);
+      }
+    });
+    const pnrftPct = this.population > 0 ? Math.min(100, Math.round((freqPop / this.population) * 100)) : 0;
     const coveredZones = hexRouteCounts.filter(c => c > 0).length;
-    const coverageRatio = Math.min(1, coveredZones / Math.min(N, RR.coverageTarget(R)));
+    const targetPnrftPct = Math.min(75, Math.max(15, Math.round(15 + Math.log2(R) * 13)));
+    const coverageRatio = Math.min(1, pnrftPct / targetPnrftPct);
 
     // Score targets. Preferred: the planner's benchmark for THIS map, route count and survey (a seeded
     // search for the best network these routes can build inside the pot). While it is still computing
@@ -1360,6 +1379,10 @@ class RutaRushSim {
       : Math.max(0, Math.min(100, Math.round(sPt + sShift + sBudget + sCov - overrunPenalty)));
 
     const tierObj = SCORE_TIERS.find(t => score >= t.min) || SCORE_TIERS[SCORE_TIERS.length - 1];
+    const titleUnlocked = pnrftPct >= (tierObj.minPnrft || 0);
+    const resolvedTierLabel = titleUnlocked ? tierObj.label : tierObj.fallback;
+    const subsidyUsedCoins = Math.max(0, -netParacoins);
+    const shiftedPerParacoin = subsidyUsedCoins > 0 ? Math.round(shiftedPop / subsidyUsedCoins) : shiftedPop;
 
     return {
       ptCarried,
@@ -1382,7 +1405,13 @@ class RutaRushSim {
       subsidyRemaining,
       fareboxPct: totalCostPesos > 0 ? Math.round((totalRevPesos / totalCostPesos) * 100) : 0,
       score,
-      tierLabel: tierObj.label,
+      tierLabel: resolvedTierLabel,
+      tierLockedHint: !titleUnlocked ? tierObj.label : null,
+      tierMinPnrft: !titleUnlocked ? tierObj.minPnrft : 0,
+      pnrftPct,
+      freqPop: Math.round(freqPop),
+      coveredZones,
+      shiftedPerParacoin,
       hexRouteCounts,
       biggestUnserved,
       benchReady: !!bench,
@@ -2002,6 +2031,9 @@ function prepareTimer(sec, autoStart) {
 
 function setLayer(l) {
   layer = l;
+  corridorMode = false;
+  const layLinesBtn = document.getElementById("layLines");
+  if (layLinesBtn) layLinesBtn.classList.remove("active");
   document.getElementById("layPop").classList.toggle("active", l === "pop");
   document.getElementById("layPt").classList.toggle("active", l === "pt");
   document.getElementById("layOd").classList.toggle("active", l === "od");
@@ -2012,10 +2044,16 @@ function setLayer(l) {
     if (leg) leg.textContent = selectedOdOrigin !== null && sim.zones[selectedOdOrigin]
       ? `From ${sim.zones[selectedOdOrigin].label} (${sim.zones[selectedOdOrigin].district}) • Tap another hex or tap again to clear`
       : "Tap any hex (A–Z) to see destination % desire lines";
-  } else if (l === "pt") {
-    if (hb) hb.style.background = "linear-gradient(90deg, #1e3a5f, #0284c7, #38bdf8, #bae6fd)";
   } else {
-    if (hb) hb.style.background = "linear-gradient(90deg, hsl(54, 92%, 62%), hsl(28, 92%, 52%), hsl(4, 88%, 45%))";
+    if (hb) {
+      hb.style.background = l === "pt"
+        ? "linear-gradient(90deg, #1e3a5f, #0284c7, #38bdf8, #bae6fd)"
+        : "linear-gradient(90deg, hsl(54, 92%, 62%), hsl(28, 92%, 52%), hsl(4, 88%, 45%))";
+    }
+    if (leg && sim) {
+      const th = surveyThresholds(getWaitSurvey()).thresholdFreq;
+      leg.textContent = I18N[lang].drawHint.split("{F}").join(String(th));
+    }
   }
   drawHexMap();
 }
@@ -2149,8 +2187,8 @@ function renderCeilLine(m, activeExists) {
   const you = activeExists ? m.livePtPct : 0;
   const ofB = activeExists ? m.pctOfBench : 0;
   el.innerHTML = lang === "fil"
-    ? `🎯 Kisame para sa ${R} ruta dito: <b>${m.benchPtPct}%</b> ng residente sa PT · ikaw: <b>${you}%</b> (${ofB}% ng benchmark)`
-    : `🎯 Ceiling for ${R} routes here: <b>${m.benchPtPct}%</b> of residents on PT · you: <b>${you}%</b> (${ofB}% of the planner's benchmark)`;
+    ? `🎯 Kisame (${R} ruta): <b>${m.benchPtPct}%</b> PT · ikaw: <b>${you}%</b> (${ofB}% ng bench) · Frequent Access: <b>${m.pnrftPct || 0}%</b> ng lungsod`
+    : `🎯 Ceiling (${R} routes): <b>${m.benchPtPct}%</b> PT · you: <b>${you}%</b> (${ofB}% of bench) · Frequent Access: <b>${m.pnrftPct || 0}%</b> of city`;
 }
 function showBenchWaiting() {
   document.getElementById("modalEmoji").textContent = "⏳";
@@ -2419,18 +2457,20 @@ function drawHexMap(metrics = sim.evaluateNetwork(routes)) {
     const thr = metrics.thresholdFreq;
     let maxF = thr;
     edgeFreq.forEach(f => { if (f > maxF) maxF = f; });
-    // dim the zones so the streets and their numbers stand out
-    ctx.save();
-    ctx.fillStyle = "rgba(8, 12, 24, 0.55)";
-    ctx.fillRect(0, 0, w, h);
-    ctx.restore();
     edgeFreq.forEach((f, k) => {
       const [a, b] = k.split("-").map(Number);
       const pa = hexCenters[a], pb = hexCenters[b];
+      const lw = 2.5 + 7 * (f / maxF);
       ctx.save();
       ctx.lineCap = "round";
+      ctx.strokeStyle = "rgba(8, 12, 24, 0.85)";
+      ctx.lineWidth = lw + 3.5;
+      ctx.beginPath();
+      ctx.moveTo(pa.x, pa.y);
+      ctx.lineTo(pb.x, pb.y);
+      ctx.stroke();
       ctx.strokeStyle = f >= thr ? "#34d399" : (f >= thr * 0.5 ? "#fbbf24" : "#f87171");
-      ctx.lineWidth = 2 + 7 * (f / maxF);
+      ctx.lineWidth = lw;
       ctx.beginPath();
       ctx.moveTo(pa.x, pa.y);
       ctx.lineTo(pb.x, pb.y);
@@ -2688,11 +2728,13 @@ function submitPlan() {
   };
   document.getElementById("modalDynamic").innerHTML = `
     <div class="report-box">
-      • Residents on your ${routes.length} routes: <b style="color:${m.pctOfBench >= 90 ? '#34d399' : m.pctOfBench >= 60 ? '#facc15' : '#f87171'};">${m.livePtPop.toLocaleString()} / ${sim.population.toLocaleString()} (${m.livePtPct}%)</b> = <b>${m.pctOfBench}%</b> of the planner's benchmark (${m.benchPtPop.toLocaleString()} · ${m.benchPtPct}%)<br>
+      • <b>Network Efficiency:</b> <b>${m.score}/100</b> (${m.pctOfBench}% of the ${routes.length}-route benchmark: ${m.benchPtPop.toLocaleString()} · ${m.benchPtPct}%)<br>
+      • <b>Citywide Frequent Access (PNRFT):</b> <b style="color:${m.pnrftPct >= 40 ? '#34d399' : m.pnrftPct >= 25 ? '#facc15' : '#f87171'};">${m.pnrftPct}%</b> of residents (${(m.freqPop || 0).toLocaleString()} / ${sim.population.toLocaleString()}) near ≥${m.thresholdFreq}/hr service${m.tierLockedHint ? ` <span style="color:#94a3b8;">(reach ${m.tierMinPnrft}% to unlock <b>${m.tierLockedHint}</b>)</span>` : ""}<br>
+      • Residents on your ${routes.length} routes: <b style="color:${m.pctOfBench >= 90 ? '#34d399' : m.pctOfBench >= 60 ? '#facc15' : '#f87171'};">${m.livePtPop.toLocaleString()} / ${sim.population.toLocaleString()} (${m.livePtPct}%)</b><br>
       • Existing PT users citywide (baseline, all modes): <b>${m.baselinePtPop.toLocaleString()} · ${m.baselinePtPct}%</b><br>
       • Baseline PT Residents Retained: <b>${m.retainedPtPop.toLocaleString()} / ${m.baselinePtPop.toLocaleString()}</b> (${m.defectedPtPop.toLocaleString()} defected to private/unserved)<br>
       • Private Mode Shifted (≥${m.thresholdFreq}/hr, ≤${waitSurvey.switch}m wait): <b style="color:#34d399;">+${m.shiftedPop.toLocaleString()} people</b> (${m.totalRiders.toLocaleString()} total PT trips/day)<br>
-      • Farebox Recovery: <b>${m.fareboxPct}%</b> (benchmark network: ${m.benchFarePct}%)<br>
+      • Farebox Recovery: <b>${m.fareboxPct}%</b> (benchmark: ${m.benchFarePct}%) • Efficiency: <b style="color:#38bdf8;">${m.netParacoins > 0 ? "Self-sustaining (+surplus)" : `${(m.shiftedPerParacoin || 0).toLocaleString()} shifted / 🪙`}</b><br>
       • ${m.netParacoins > 0 ? `Operating Surplus: <b style="color:#34d399;">+${m.netParacoins} paracoins</b>` : `Subsidy Used: <b style="color:${m.subsidyRemaining < 0 ? '#ef4444' : '#facc15'};">${Math.abs(m.netParacoins)} / ${sim.subsidyParacoins} paracoins</b>`} • Remaining: <b style="color:${m.subsidyRemaining < 0 ? '#ef4444' : '#facc15'};">${m.subsidyRemaining} 🪙</b><br>
       <hr style="border-color:#2d3b59;margin:8px 0;">
       <b>Biggest Unserved Demand:</b><br>
